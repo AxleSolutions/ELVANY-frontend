@@ -292,11 +292,7 @@ export const VouchersManager = ({
               onClick={() => setStatusFilter(tab.id)}
               className={`admin-filter-pill ${statusFilter === tab.id ? 'active' : ''}`}
               style={{
-                background: statusFilter === tab.id ? 'var(--gold-bright)' : '#121316',
-                color: statusFilter === tab.id ? '#000000' : 'var(--text-light-secondary)',
-                border: statusFilter === tab.id ? '1px solid var(--gold-bright)' : '1px solid var(--border-dark)',
                 padding: '6px 14px',
-                borderRadius: '2px',
                 fontSize: '0.76rem',
                 fontWeight: 600,
                 cursor: 'pointer'
@@ -351,9 +347,9 @@ export const VouchersManager = ({
                           onClick={() => handleCopyCode(v.code)}
                           title="Copy voucher code"
                           style={{
-                            background: isCopied ? 'rgba(34, 197, 94, 0.15)' : 'rgba(197, 160, 89, 0.1)',
-                            border: isCopied ? '1px solid #22c55e' : '1px solid rgba(197, 160, 89, 0.3)',
-                            color: isCopied ? '#4ade80' : 'var(--gold-bright)',
+                            background: isCopied ? 'var(--status-success-bg)' : '#fdf8ee',
+                            border: isCopied ? '1px solid var(--status-success-border)' : '1px solid var(--gold-border)',
+                            color: isCopied ? 'var(--status-success-text)' : 'var(--gold-bright)',
                             padding: '3px 7px',
                             borderRadius: '2px',
                             cursor: 'pointer',
@@ -402,9 +398,9 @@ export const VouchersManager = ({
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '4px',
-                            backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                            color: '#f87171',
-                            border: '1px solid rgba(239, 68, 68, 0.35)',
+                            backgroundColor: 'var(--status-danger-bg)',
+                            color: 'var(--status-danger-text)',
+                            border: '1px solid var(--status-danger-border)',
                             padding: '2px 8px',
                             borderRadius: '2px',
                             fontSize: '0.68rem',
@@ -425,8 +421,9 @@ export const VouchersManager = ({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '4px',
-                          backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                          color: 'var(--text-light-muted)',
+                          backgroundColor: '#f3f1ec',
+                          color: 'var(--text-light-secondary)',
+                          border: '1px solid var(--border-dark)',
                           padding: '2px 8px',
                           borderRadius: '2px',
                           fontSize: '0.68rem',
@@ -437,8 +434,9 @@ export const VouchersManager = ({
                         </span>
                       ) : !v.isActive ? (
                         <span style={{
-                          backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                          color: '#f87171',
+                          backgroundColor: 'var(--status-danger-bg)',
+                          color: 'var(--status-danger-text)',
+                          border: '1px solid var(--status-danger-border)',
                           padding: '2px 8px',
                           borderRadius: '2px',
                           fontSize: '0.68rem',
@@ -451,9 +449,9 @@ export const VouchersManager = ({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '4px',
-                          backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                          color: '#4ade80',
-                          border: '1px solid rgba(34, 197, 94, 0.3)',
+                          backgroundColor: 'var(--status-success-bg)',
+                          color: 'var(--status-success-text)',
+                          border: '1px solid var(--status-success-border)',
                           padding: '2px 8px',
                           borderRadius: '2px',
                           fontSize: '0.68rem',
@@ -553,8 +551,8 @@ export const VouchersManager = ({
                     🎲 Regenerate
                   </button>
                 </div>
-                <div style={{ fontSize: '0.7rem', color: '#4ade80', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <ShieldCheck size={13} color="#4ade80" />
+                <div style={{ fontSize: '0.7rem', color: 'var(--status-success-text)', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <ShieldCheck size={13} color="var(--status-success-text)" />
                   <span>High-Entropy Cryptographic Code (12 Chars • Over 1 Quintillion Combinations • Zero Guess Risk)</span>
                 </div>
               </div>

@@ -238,7 +238,7 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
                           LKR {total.toLocaleString()}
                         </div>
                         {order.voucherCode && (
-                          <div style={{ fontSize: '0.68rem', color: '#4ade80', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--status-success-text)', fontWeight: 600, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '3px' }}>
                             <span>🏷️ {order.voucherCode}</span>
                           </div>
                         )}
@@ -258,13 +258,7 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
                               });
                             }
                           }}
-                          className="admin-table-status-select"
-                          style={{
-                            borderColor: (order.status || '').toLowerCase().includes('reject') ? '#ef4444' : undefined,
-                            color: (order.status || '').toLowerCase().includes('reject') ? '#ef4444' : undefined,
-                            backgroundColor: (order.status || '').toLowerCase().includes('reject') ? 'rgba(239, 68, 68, 0.12)' : undefined,
-                            fontWeight: (order.status || '').toLowerCase().includes('reject') ? 700 : undefined
-                          }}
+                          className={`admin-table-status-select ${(order.status || '').toLowerCase().replace(/[^a-z]/g, '-')}`}
                         >
                           {statuses.map((s) => (
                             <option key={s} value={s}>{s}</option>

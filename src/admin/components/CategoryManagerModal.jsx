@@ -262,8 +262,6 @@ export const CategoryManagerModal = ({
                         >
                           <Edit2 size={13} />
                         </button>
-                          <Edit2 size={13} />
-                        </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(cat)}
