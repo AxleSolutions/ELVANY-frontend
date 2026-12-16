@@ -27,11 +27,11 @@ import {
 } from 'lucide-react';
 
 const STATUS_OPTIONS = [
-  { id: 'Pending Atelier Review', label: 'Pending Atelier Review', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)', border: 'rgba(245, 158, 11, 0.3)' },
-  { id: 'In Production / Sourcing', label: 'In Production / Sourcing', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.15)', border: 'rgba(56, 189, 248, 0.3)' },
-  { id: 'Restocked / Ready', label: 'Restocked / Ready', color: '#4ade80', bg: 'rgba(74, 222, 128, 0.15)', border: 'rgba(74, 222, 128, 0.3)' },
-  { id: 'Client Notified', label: 'Client Notified', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.15)', border: 'rgba(192, 132, 252, 0.3)' },
-  { id: 'Archived', label: 'Archived', color: '#9ca3af', bg: 'rgba(156, 163, 175, 0.12)', border: 'rgba(156, 163, 175, 0.25)' }
+  { id: 'Pending Atelier Review', label: 'Pending Atelier Review', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
+  { id: 'In Production / Sourcing', label: 'In Production / Sourcing', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
+  { id: 'Restocked / Ready', label: 'Restocked / Ready', color: '#15803d', bg: '#ecfdf3', border: '#bbf7d0' },
+  { id: 'Client Notified', label: 'Client Notified', color: '#7e22ce', bg: '#faf5ff', border: '#e9d5ff' },
+  { id: 'Archived', label: 'Archived', color: '#4b4e57', bg: '#f3f1ec', border: '#d5cfc3' }
 ];
 
 export const RestockRequestsManager = ({
@@ -383,9 +383,9 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 borderRadius: '2px',
-                backgroundColor: statusFilter === 'all' ? 'var(--gold-bright)' : '#07080a',
-                color: statusFilter === 'all' ? '#000000' : '#ffffff',
-                border: '1px solid var(--border-dark)',
+                backgroundColor: statusFilter === 'all' ? 'var(--bg-sidebar)' : '#ffffff',
+                color: statusFilter === 'all' ? '#ffffff' : 'var(--text-light-secondary)',
+                border: statusFilter === 'all' ? '1px solid var(--bg-sidebar)' : '1px solid var(--border-dark)',
                 cursor: 'pointer'
               }}
             >
@@ -400,9 +400,9 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 borderRadius: '2px',
-                backgroundColor: statusFilter === 'pending' ? '#f59e0b' : '#07080a',
-                color: statusFilter === 'pending' ? '#000000' : '#ffffff',
-                border: '1px solid var(--border-dark)',
+                backgroundColor: statusFilter === 'pending' ? 'var(--status-warning-text)' : '#ffffff',
+                color: statusFilter === 'pending' ? '#ffffff' : 'var(--text-light-secondary)',
+                border: statusFilter === 'pending' ? '1px solid var(--status-warning-text)' : '1px solid var(--border-dark)',
                 cursor: 'pointer'
               }}
             >
@@ -417,9 +417,9 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 borderRadius: '2px',
-                backgroundColor: statusFilter === 'production' ? '#38bdf8' : '#07080a',
-                color: statusFilter === 'production' ? '#000000' : '#ffffff',
-                border: '1px solid var(--border-dark)',
+                backgroundColor: statusFilter === 'production' ? 'var(--status-info-text)' : '#ffffff',
+                color: statusFilter === 'production' ? '#ffffff' : 'var(--text-light-secondary)',
+                border: statusFilter === 'production' ? '1px solid var(--status-info-text)' : '1px solid var(--border-dark)',
                 cursor: 'pointer'
               }}
             >
@@ -434,9 +434,9 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 borderRadius: '2px',
-                backgroundColor: statusFilter === 'fulfilled' ? '#4ade80' : '#07080a',
-                color: statusFilter === 'fulfilled' ? '#000000' : '#ffffff',
-                border: '1px solid var(--border-dark)',
+                backgroundColor: statusFilter === 'fulfilled' ? 'var(--status-success-text)' : '#ffffff',
+                color: statusFilter === 'fulfilled' ? '#ffffff' : 'var(--text-light-secondary)',
+                border: statusFilter === 'fulfilled' ? '1px solid var(--status-success-text)' : '1px solid var(--border-dark)',
                 cursor: 'pointer'
               }}
             >
@@ -454,8 +454,8 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
               fontSize: '0.76rem',
               fontWeight: 700,
               borderRadius: '2px',
-              backgroundColor: 'rgba(255,255,255,0.06)',
-              color: '#ffffff',
+              backgroundColor: '#ffffff',
+              color: 'var(--text-light-primary)',
               border: '1px solid var(--border-dark)',
               cursor: requests.length === 0 ? 'not-allowed' : 'pointer',
               display: 'inline-flex',
@@ -542,17 +542,17 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                           </div>
                         </div>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 600, color: '#ffffff', fontSize: '0.88rem', lineHeight: 1.3 }}>
+                          <div style={{ fontWeight: 600, color: 'var(--text-light-primary)', fontSize: '0.88rem', lineHeight: 1.3 }}>
                             {req.productTitle}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
                             <span style={{ 
                               fontSize: '0.72rem', 
-                              backgroundColor: 'rgba(255,255,255,0.06)', 
+                              backgroundColor: '#f3f1ec', 
                               padding: '2px 6px', 
-                              borderRadius: '2px',
+                              borderRadius: '4px',
                               color: 'var(--text-light-secondary)',
-                              border: '1px solid rgba(255,255,255,0.08)'
+                              border: '1px solid var(--border-dark)'
                             }}>
                               {req.variantColor}
                             </span>
@@ -577,7 +577,7 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
 
                     {/* Client Contact Details */}
                     <td style={{ padding: '1rem 1.2rem' }}>
-                      <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-light-primary)', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <UserCheck size={14} color="var(--gold-bright)" />
                         <span>{req.customerName || 'VIP Client'}</span>
                       </div>
@@ -589,7 +589,7 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                             <a 
                               href={`mailto:${req.customerEmail}`} 
                               style={{ color: 'var(--text-light-secondary)', textDecoration: 'none', wordBreak: 'break-all' }}
-                              onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'}
+                              onMouseEnter={(e) => e.currentTarget.style.color = 'var(--gold-bright)'}
                               onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-light-secondary)'}
                             >
                               {req.customerEmail}
@@ -601,7 +601,7 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
 
                         {req.customerPhone ? (
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-light-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <Phone size={12} color="#4ade80" style={{ flexShrink: 0 }} />
+                            <Phone size={12} color="var(--status-success-text)" style={{ flexShrink: 0 }} />
                             <span>{req.customerPhone}</span>
                           </div>
                         ) : (
@@ -614,12 +614,12 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                     <td style={{ padding: '1rem 1.2rem' }}>
                       {req.notes ? (
                         <div style={{
-                          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                          backgroundColor: '#f8f6f2',
                           borderLeft: '2px solid var(--gold-bright)',
                           padding: '6px 10px',
-                          borderRadius: '0 2px 2px 0',
+                          borderRadius: '0 4px 4px 0',
                           fontSize: '0.76rem',
-                          color: '#ffffff',
+                          color: 'var(--text-light-primary)',
                           lineHeight: 1.45,
                           maxWidth: '280px'
                         }}>
@@ -634,7 +634,7 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
 
                     {/* Request Timestamp */}
                     <td style={{ padding: '1rem 1.2rem' }}>
-                      <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 600 }}>
+                      <div style={{ color: 'var(--text-light-primary)', fontSize: '0.78rem', fontWeight: 600 }}>
                         {new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                       </div>
                       <div style={{ color: 'var(--text-light-muted)', fontSize: '0.7rem', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -665,7 +665,7 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                           }}
                         >
                           {STATUS_OPTIONS.map(opt => (
-                            <option key={opt.id} value={opt.id} style={{ backgroundColor: '#0c0d11', color: '#ffffff' }}>
+                            <option key={opt.id} value={opt.id} style={{ backgroundColor: '#ffffff', color: 'var(--text-light-primary)' }}>
                               {opt.label}
                             </option>
                           ))}
@@ -734,8 +734,8 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                           <a
                             href={`mailto:${req.customerEmail}?subject=ELVANY — Garment Re-Issue Update: ${req.productTitle}&body=Dear ${req.customerName || 'Client'},%0D%0A%0D%0ARegarding your restock inquiry for ${req.productTitle} (${req.variantColor}, Size ${req.sizeCode}): stock has been prepared for priority acquisition.`}
                             style={{
-                              backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                              color: '#ffffff',
+                              backgroundColor: '#ffffff',
+                              color: 'var(--text-light-secondary)',
                               border: '1px solid var(--border-dark)',
                               padding: '5px 8px',
                               borderRadius: '2px',
@@ -757,8 +757,8 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                           type="button"
                           onClick={() => handleCopyRecord(req)}
                           style={{
-                            backgroundColor: copyFeedback === req.id ? 'rgba(74, 222, 128, 0.2)' : 'rgba(255, 255, 255, 0.06)',
-                            color: copyFeedback === req.id ? '#4ade80' : 'var(--text-light-secondary)',
+                            backgroundColor: copyFeedback === req.id ? 'var(--status-success-bg)' : '#ffffff',
+                            color: copyFeedback === req.id ? 'var(--status-success-text)' : 'var(--text-light-secondary)',
                             border: '1px solid var(--border-dark)',
                             padding: '5px 8px',
                             borderRadius: '2px',
@@ -820,12 +820,12 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
           }}
         >
           <div 
-            style={{ position: 'relative', maxWidth: '480px', width: '100%', backgroundColor: '#07080a', padding: '1rem', border: '1px solid var(--gold-border)', borderRadius: '2px' }}
+            style={{ position: 'relative', maxWidth: '480px', width: '100%', backgroundColor: '#ffffff', padding: '1rem', border: '1px solid var(--border-dark)', borderRadius: '8px' }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setPreviewImage(null)}
-              style={{ position: 'absolute', top: '10px', right: '10px', background: 'none', border: 'none', color: '#fff', cursor: 'pointer' }}
+              style={{ position: 'absolute', top: '10px', right: '10px', background: '#f8f6f2', border: '1px solid var(--border-dark)', borderRadius: '6px', padding: '4px', color: 'var(--text-light-primary)', cursor: 'pointer' }}
             >
               <X size={20} />
             </button>
@@ -855,17 +855,18 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
             style={{ 
               maxWidth: '560px', 
               width: '100%', 
-              backgroundColor: '#0c0d11', 
-              border: '1px solid var(--gold-border)', 
-              borderRadius: '2px',
+              backgroundColor: '#ffffff', 
+              border: '1px solid var(--border-dark)', 
+              borderRadius: '10px',
               padding: '2rem',
-              position: 'relative'
+              position: 'relative',
+              boxShadow: 'var(--shadow-luxury)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setSelectedNotifyRequest(null)}
-              style={{ position: 'absolute', top: '1.2rem', right: '1.2rem', background: 'none', border: 'none', color: '#fff', cursor: 'pointer' }}
+              style={{ position: 'absolute', top: '1.2rem', right: '1.2rem', background: '#f8f6f2', border: '1px solid var(--border-dark)', borderRadius: '6px', padding: '5px', color: 'var(--text-light-primary)', cursor: 'pointer' }}
             >
               <X size={20} />
             </button>
@@ -875,15 +876,15 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
               <span>ATELIER VIP NOTIFICATION CONCIERGE</span>
             </div>
 
-            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', color: '#ffffff', margin: '0 0 0.8rem 0' }}>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', color: 'var(--text-light-primary)', margin: '0 0 0.8rem 0' }}>
               Notify {selectedNotifyRequest.customerName}
             </h3>
 
             <div style={{
-              backgroundColor: '#07080a',
+              backgroundColor: '#f8f6f2',
               border: '1px solid var(--border-dark)',
               padding: '0.8rem 1rem',
-              borderRadius: '2px',
+              borderRadius: '6px',
               marginBottom: '1.2rem',
               fontSize: '0.78rem',
               color: 'var(--text-light-secondary)',
@@ -892,7 +893,7 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
               alignItems: 'center'
             }}>
               <div>
-                <strong style={{ color: '#ffffff' }}>{selectedNotifyRequest.productTitle}</strong>
+                <strong style={{ color: 'var(--text-light-primary)' }}>{selectedNotifyRequest.productTitle}</strong>
                 <div>{selectedNotifyRequest.variantColor} • Size {selectedNotifyRequest.sizeCode}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -914,10 +915,10 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                     padding: '8px',
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    borderRadius: '2px',
-                    backgroundColor: notifyTemplateType === 'restocked' ? 'rgba(74, 222, 128, 0.15)' : '#07080a',
-                    color: notifyTemplateType === 'restocked' ? '#4ade80' : '#ffffff',
-                    border: notifyTemplateType === 'restocked' ? '1px solid #4ade80' : '1px solid var(--border-dark)',
+                    borderRadius: '6px',
+                    backgroundColor: notifyTemplateType === 'restocked' ? 'var(--status-success-bg)' : '#ffffff',
+                    color: notifyTemplateType === 'restocked' ? 'var(--status-success-text)' : 'var(--text-light-secondary)',
+                    border: notifyTemplateType === 'restocked' ? '1px solid var(--status-success-border)' : '1px solid var(--border-dark)',
                     cursor: 'pointer'
                   }}
                 >
@@ -931,10 +932,10 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                     padding: '8px',
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    borderRadius: '2px',
-                    backgroundColor: notifyTemplateType === 'production' ? 'rgba(56, 189, 248, 0.15)' : '#07080a',
-                    color: notifyTemplateType === 'production' ? '#38bdf8' : '#ffffff',
-                    border: notifyTemplateType === 'production' ? '1px solid #38bdf8' : '1px solid var(--border-dark)',
+                    borderRadius: '6px',
+                    backgroundColor: notifyTemplateType === 'production' ? 'var(--status-info-bg)' : '#ffffff',
+                    color: notifyTemplateType === 'production' ? 'var(--status-info-text)' : 'var(--text-light-secondary)',
+                    border: notifyTemplateType === 'production' ? '1px solid var(--status-info-border)' : '1px solid var(--border-dark)',
                     cursor: 'pointer'
                   }}
                 >
@@ -948,9 +949,9 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                     padding: '8px',
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    borderRadius: '2px',
-                    backgroundColor: notifyTemplateType === 'custom' ? 'rgba(197, 160, 89, 0.15)' : '#07080a',
-                    color: notifyTemplateType === 'custom' ? 'var(--gold-bright)' : '#ffffff',
+                    borderRadius: '6px',
+                    backgroundColor: notifyTemplateType === 'custom' ? '#fdf8ee' : '#ffffff',
+                    color: notifyTemplateType === 'custom' ? 'var(--gold-bright)' : 'var(--text-light-secondary)',
                     border: notifyTemplateType === 'custom' ? '1px solid var(--gold-bright)' : '1px solid var(--border-dark)',
                     cursor: 'pointer'
                   }}
@@ -972,7 +973,7 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                   placeholder="e.g. We have prepared an exclusive pre-order allocation for you..."
                   rows={3}
                   className="form-input"
-                  style={{ backgroundColor: '#07080a', fontSize: '0.8rem', width: '100%' }}
+                  style={{ backgroundColor: '#ffffff', fontSize: '0.8rem', width: '100%' }}
                 />
               </div>
             )}
@@ -983,12 +984,12 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                 MESSAGE PREVIEW
               </label>
               <div style={{
-                backgroundColor: '#07080a',
-                border: '1px solid rgba(255,255,255,0.08)',
+                backgroundColor: '#f8f6f2',
+                border: '1px solid var(--border-dark)',
                 padding: '1rem',
-                borderRadius: '2px',
+                borderRadius: '6px',
                 fontSize: '0.78rem',
-                color: '#e5e7eb',
+                color: 'var(--text-light-primary)',
                 whiteSpace: 'pre-wrap',
                 lineHeight: 1.5,
                 maxHeight: '160px',
@@ -1066,10 +1067,10 @@ Requested On: ${new Date(r.createdAt).toLocaleString()}`;
                   padding: '0.8rem 1.2rem',
                   fontSize: '0.8rem',
                   fontWeight: 700,
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                  color: '#ffffff',
+                  backgroundColor: '#f8f6f2',
+                  color: 'var(--text-light-primary)',
                   border: '1px solid var(--border-dark)',
-                  borderRadius: '2px',
+                  borderRadius: '6px',
                   cursor: 'pointer'
                 }}
               >

@@ -189,7 +189,7 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
 
                   if (isDepleted) {
                     return (
-                      <div style={{ marginTop: '0.6rem', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', padding: '3px 8px', borderRadius: '2px', backgroundColor: 'rgba(239, 68, 68, 0.12)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                      <div style={{ marginTop: '0.6rem', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', padding: '4px 9px', borderRadius: '4px', backgroundColor: 'var(--status-danger-bg)', color: 'var(--status-danger-text)', border: '1px solid var(--status-danger-border)' }}>
                         <span>🔒 100% CLAIMED: All allocations claimed. Kept on storefront slideshow for viewing (purchasing closed).</span>
                       </div>
                     );
@@ -203,7 +203,7 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
                   const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
                   return (
-                    <div style={{ marginTop: '0.6rem', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', padding: '3px 8px', borderRadius: '2px', backgroundColor: isExpired ? 'rgba(239, 68, 68, 0.12)' : 'rgba(197, 160, 89, 0.1)', color: isExpired ? '#f87171' : 'var(--gold-bright)', border: isExpired ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid var(--gold-border)' }}>
+                    <div style={{ marginTop: '0.6rem', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', padding: '4px 9px', borderRadius: '4px', backgroundColor: isExpired ? 'var(--status-danger-bg)' : '#fdf8ee', color: isExpired ? 'var(--status-danger-text)' : 'var(--gold-bright)', border: isExpired ? '1px solid var(--status-danger-border)' : '1px solid var(--gold-border)' }}>
                       <span>{isExpired ? '⚠️ EXPIRED' : '⏳ ACTIVE TIMER:'}</span>
                       <span>
                         {isExpired 
@@ -216,7 +216,7 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
               </div>
 
               {/* Actions Footer */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255, 255, 255, 0.04)', paddingTop: '0.9rem', marginTop: '0.8rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-light)', paddingTop: '0.9rem', marginTop: '0.8rem' }}>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-light-muted)' }}>
                   Interactive Add to Bag Enabled
                 </span>

@@ -948,7 +948,7 @@ export const AdminApp = ({
               alignItems: 'center',
               justifyContent: 'center',
               padding: '7rem 2rem',
-              backgroundColor: 'rgba(18, 19, 22, 0.6)',
+              backgroundColor: 'var(--bg-dark-card)',
               border: '1px solid var(--border-dark)',
               borderRadius: '3px',
               textAlign: 'center',
