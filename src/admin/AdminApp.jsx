@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, ArrowLeft, Check, Loader2 } from 'lucide-react';
@@ -18,6 +18,7 @@ import { PopupAdManager } from './PopupAdManager';
 import { RestockRequestsManager } from './RestockRequestsManager';
 import { BespokeStudioManager } from './BespokeStudioManager';
 import { EmailStudio } from './EmailStudio';
+import { createOrder, redeemVoucher } from '../services/dbService';
 import { ProductEditModal } from './components/ProductEditModal';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { OfferEditModal } from './components/OfferEditModal';
@@ -266,11 +267,27 @@ export const AdminApp = ({
   const [vouchers, setVouchers] = useState([]);
   const [settings, setSettings] = useState(INITIAL_STORE_SETTINGS);
   const [isLoadingAdmin, setIsLoadingAdmin] = useState(true);
+  const pendingStatusOverridesRef = useRef(new Map());
+
+  const preserveToggledProductVisibility = (fetchedProducts) => {
+    const currentTime = Date.now();
+    const pendingChanges = pendingStatusOverridesRef.current;
+    if (!Array.isArray(fetchedProducts) || pendingChanges.size === 0) return fetchedProducts;
+    return fetchedProducts.map(product => {
+      const recentToggle = pendingChanges.get(String(product.id));
+      if (!recentToggle) return product;
+      if (recentToggle.expiresAt <= currentTime) {
+        pendingChanges.delete(String(product.id));
+        return product;
+      }
+      return { ...product, status: recentToggle.status, is_active: recentToggle.is_active };
+    });
+  };
 
   // Sync when initialProducts changes
   useEffect(() => {
     if (initialProducts && initialProducts.length > 0) {
-      setProducts(initialProducts);
+      setProducts(preserveToggledProductVisibility(initialProducts));
     }
   }, [initialProducts]);
 
@@ -298,9 +315,10 @@ export const AdminApp = ({
         ]);
 
         if (dbProducts.status === 'fulfilled' && Array.isArray(dbProducts.value) && dbProducts.value.length > 0) {
-          setProducts(dbProducts.value);
-          if (onUpdateProducts) onUpdateProducts(dbProducts.value);
-          try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(dbProducts.value)); } catch {}
+          const syncedProducts = preserveToggledProductVisibility(dbProducts.value);
+          setProducts(syncedProducts);
+          if (onUpdateProducts) onUpdateProducts(syncedProducts);
+          try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(syncedProducts)); } catch {}
         } else {
           // Retain existing garments and recover from local catalog cache
           setProducts(prev => {
@@ -590,12 +608,21 @@ export const AdminApp = ({
 
   const handleToggleProductStatus = async (productId, nextActiveState) => {
     const nextStatus = nextActiveState ? 'Active' : 'Draft';
-    setProducts(prev => {
-      const next = prev.map(p => (p.id === productId || String(p.id) === String(productId)) ? { ...p, status: nextStatus, is_active: nextActiveState } : p);
-      if (onUpdateProducts) onUpdateProducts(next);
-      try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(next)); } catch {}
-      return next;
+    pendingStatusOverridesRef.current.set(String(productId), {
+      status: nextStatus,
+      is_active: nextActiveState,
+      expiresAt: Date.now() + 8000
     });
+
+    const next = products.map(p =>
+      (p.id === productId || String(p.id) === String(productId))
+        ? { ...p, status: nextStatus, is_active: nextActiveState }
+        : p
+    );
+    setProducts(next);
+    if (onUpdateProducts) onUpdateProducts(next);
+    try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(next)); } catch {}
+
     showToast(`Garment visibility set to: ${nextActiveState ? 'Active (Live)' : 'Deactivated (Hidden)'}`);
     try {
       await toggleProductStatus(productId, nextActiveState);
@@ -623,6 +650,24 @@ export const AdminApp = ({
   const handleViewOrder = (order) => {
     setInspectingOrder(order);
     setIsOrderModalOpen(true);
+  };
+
+  // Admin-created order. Throws if it cannot be saved, so the modal shows the error
+  // and nothing is added to the list that was never persisted.
+  const handleCreateOrder = async (newOrder) => {
+    const created = await createOrder(newOrder, null, { throwOnFailure: true });
+    const saved = { ...newOrder, ...(created || {}) };
+    setOrders(prev => [saved, ...prev]);
+    // Mark the voucher as used, as the checkout does once an order is placed
+    if (saved.voucherCode) {
+      try {
+        await redeemVoucher(saved.voucherCode, saved.orderId, saved.customerEmail);
+      } catch (err) {
+        console.warn('Voucher redemption failed for admin order:', err);
+      }
+    }
+    showToast(`Order #${saved.orderId} created.`);
+    return saved;
   };
 
   const handleUpdateOrderStatus = async (orderId, newStatus, trackingNumber = null) => {
@@ -1042,8 +1087,10 @@ export const AdminApp = ({
               {activeTab === 'orders' && (
                 <OrdersManager
                   orders={orders}
+                  products={products}
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onViewOrder={handleViewOrder}
+                  onCreateOrder={handleCreateOrder}
                 />
               )}
 

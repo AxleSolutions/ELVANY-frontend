@@ -1,11 +1,42 @@
 import React, { useState } from 'react';
-import { Search, Copy, Check, ExternalLink, Filter, Truck, PackageCheck, Clock, Eye, Edit2, X, AlertTriangle } from 'lucide-react';
+import { Search, Copy, Check, ExternalLink, Filter, Truck, PackageCheck, Clock, Eye, Edit2, X, AlertTriangle, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { CreateOrderModal } from './components/CreateOrderModal';
 
-export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
+const PAGE_SIZE_OPTIONS = [10, 20, 50];
+
+// Builds the page-number bar: always shows first/last page, the current page and its
+// neighbours, and collapses the gaps into ellipses, e.g. 1 … 4 5 6 … 12.
+const getPageItems = (current, total) => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+
+  const items = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) items.push('start-ellipsis');
+  for (let page = start; page <= end; page++) items.push(page);
+  if (end < total - 1) items.push('end-ellipsis');
+  items.push(total);
+
+  return items;
+};
+
+export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onViewOrder, onCreateOrder }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedId, setCopiedId] = useState(null);
   const [pendingChange, setPendingChange] = useState(null); // { order, targetStatus, trackingNumber, isEditingTrackingOnly }
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  // After a successful create, clear the filters so the new order is visible at the top.
+  const handleCreateSubmit = async (newOrder) => {
+    await onCreateOrder(newOrder);
+    setSearchQuery('');
+    setStatusFilter('all');
+    setCurrentPage(1);
+  };
 
   const handleCopyReviewLink = (orderId, e) => {
     e.stopPropagation();
@@ -88,10 +119,22 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
     return true;
   });
 
+  // Pagination (client-side). The page is clamped so it stays valid when the list shrinks,
+  // e.g. after an order's status changes and it no longer matches the current filter.
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIndex = (safePage - 1) * pageSize;
+  const pageEndIndex = Math.min(pageStartIndex + pageSize, filteredOrders.length);
+  const paginatedOrders = filteredOrders.slice(pageStartIndex, pageEndIndex);
+  const pageItems = getPageItems(safePage, totalPages);
+
+  const goToPage = (page) => setCurrentPage(Math.min(Math.max(1, page), totalPages));
+
   const statuses = [
     'Pending Slip Verification',
     'Payment Verified — Processing Dispatch',
     'Pending Confirmation',
+    'Pending Koko Payment',
     'In Production',
     'Packed & Inspected',
     'Shipped (In Transit)',
@@ -112,7 +155,10 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
               type="text"
               placeholder="Search by #ELV ID, client name, city..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               className="admin-search-input"
             />
           </div>
@@ -121,14 +167,14 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
             <button 
               type="button" 
               className={`admin-filter-pill ${statusFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('all')}
+              onClick={() => { setStatusFilter('all'); setCurrentPage(1); }}
             >
               All Orders ({orders.length})
             </button>
             <button 
               type="button" 
               className={`admin-filter-pill ${statusFilter === 'slips' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('slips')}
+              onClick={() => { setStatusFilter('slips'); setCurrentPage(1); }}
               style={{
                 borderColor: slipsCount > 0 ? 'var(--gold-bright)' : undefined,
                 color: slipsCount > 0 ? 'var(--gold-bright)' : undefined
@@ -139,31 +185,43 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
             <button 
               type="button" 
               className={`admin-filter-pill ${statusFilter === 'pending' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('pending')}
+              onClick={() => { setStatusFilter('pending'); setCurrentPage(1); }}
             >
               Pending / Production ({pendingCount})
             </button>
             <button 
               type="button" 
               className={`admin-filter-pill ${statusFilter === 'shipped' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('shipped')}
+              onClick={() => { setStatusFilter('shipped'); setCurrentPage(1); }}
             >
               In Transit ({shippedCount})
             </button>
             <button 
               type="button" 
               className={`admin-filter-pill ${statusFilter === 'delivered' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('delivered')}
+              onClick={() => { setStatusFilter('delivered'); setCurrentPage(1); }}
             >
               Delivered ({deliveredCount})
             </button>
           </div>
         </div>
+
+        {onCreateOrder && (
+          <button
+            type="button"
+            className="btn-primary-gold"
+            onClick={() => setIsCreateOpen(true)}
+            style={{ padding: '0.6rem 1.1rem', fontSize: '0.76rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
+            <Plus size={14} />
+            <span>CREATE ORDER</span>
+          </button>
+        )}
       </div>
 
       {/* Orders Table */}
       <div className="admin-card">
-        <div className="admin-table-wrapper">
+        <div className="admin-table-wrapper admin-table-scroll">
           <table className="admin-table">
             <thead>
               <tr>
@@ -183,7 +241,7 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map((order) => {
+                paginatedOrders.map((order) => {
                   const total = order.totalLKR || order.items.reduce((a, b) => a + (b.priceLKR || 18500) * (b.quantity || 1), 0);
 
                   return (
@@ -369,7 +427,85 @@ export const OrdersManager = ({ orders, onUpdateOrderStatus, onViewOrder }) => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        <div className="admin-pagination">
+          <div className="admin-pagination-info">
+            <span>
+              {filteredOrders.length === 0
+                ? 'No orders to show'
+                : `Showing ${pageStartIndex + 1}–${pageEndIndex} of ${filteredOrders.length}`}
+            </span>
+            <label className="admin-pagination-size">
+              <span>Rows per page</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>{size}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {totalPages > 1 && (
+            <nav className="admin-pagination-controls" aria-label="Orders pages">
+              <button
+                type="button"
+                className="admin-page-btn"
+                onClick={() => goToPage(safePage - 1)}
+                disabled={safePage === 1}
+                aria-label="Previous page"
+              >
+                <ChevronLeft size={14} />
+                <span className="admin-page-label">Prev</span>
+              </button>
+
+              {pageItems.map((item) =>
+                typeof item === 'number' ? (
+                  <button
+                    key={item}
+                    type="button"
+                    className={`admin-page-btn ${item === safePage ? 'active' : ''}`}
+                    onClick={() => goToPage(item)}
+                    aria-current={item === safePage ? 'page' : undefined}
+                    aria-label={`Page ${item}`}
+                  >
+                    {item}
+                  </button>
+                ) : (
+                  <span key={item} className="admin-page-ellipsis" aria-hidden="true">…</span>
+                )
+              )}
+
+              <button
+                type="button"
+                className="admin-page-btn"
+                onClick={() => goToPage(safePage + 1)}
+                disabled={safePage === totalPages}
+                aria-label="Next page"
+              >
+                <span className="admin-page-label">Next</span>
+                <ChevronRight size={14} />
+              </button>
+            </nav>
+          )}
+        </div>
       </div>
+
+      {/* Manual Order Creation */}
+      {isCreateOpen && (
+        <CreateOrderModal
+          products={products}
+          existingOrderIds={orders.map((o) => o.orderId)}
+          onClose={() => setIsCreateOpen(false)}
+          onSubmit={handleCreateSubmit}
+        />
+      )}
 
       {/* Luxury Status Change & Tracking Confirmation Modal */}
       {pendingChange && (
