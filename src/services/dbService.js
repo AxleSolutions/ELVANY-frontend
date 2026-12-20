@@ -421,9 +421,10 @@ export async function getNewsletterSubscribers() {
  * ORDERS & BANK TRANSFER SLIP SERVICES
  * =========================================================================
  */
-export async function createOrder(orderPayload, paymentSlipFile = null) {
+export async function createOrder(orderPayload, paymentSlipFile = null, { throwOnFailure = false } = {}) {
   const apiUrl = getApiUrl();
   let slipData = null;
+  let persisted = false; // true once the backend or Supabase has saved the order
 
   // 1. Upload payment slip to Cloudinary if provided
   if (paymentSlipFile) {
@@ -640,6 +641,8 @@ export async function createOrder(orderPayload, paymentSlipFile = null) {
         .select()
         .single();
 
+      if (!orderErr && insertedOrder) persisted = true;
+
       if (orderErr) {
         console.warn('Supabase order insert error, using local state:', orderErr.message);
       } else if (insertedOrder && completeOrder.items?.length > 0) {
@@ -723,6 +726,10 @@ export async function createOrder(orderPayload, paymentSlipFile = null) {
     } catch (dbErr) {
       console.error('Supabase transaction failed:', dbErr);
     }
+  }
+
+  if (!persisted && throwOnFailure) {
+    throw new Error('The order could not be saved. Check the connection and try again.');
   }
 
   return completeOrder;

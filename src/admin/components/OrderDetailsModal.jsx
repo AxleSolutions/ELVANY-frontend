@@ -305,23 +305,23 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
           {/* Payment Slip Inspection Banner for Bank Transfers */}
           {(order.paymentSlipUrl || order.paymentMethod?.includes('Bank') || order.status === 'Pending Slip Verification' || selectedStatus.toLowerCase().includes('reject')) && (
             <div style={{
-              backgroundColor: selectedStatus.toLowerCase().includes('reject') ? 'rgba(239, 68, 68, 0.05)' : '#0c0d12',
-              border: selectedStatus.toLowerCase().includes('reject') ? '1px solid #ef4444' : order.status === 'Pending Slip Verification' ? '1px solid var(--gold-bright)' : '1px solid var(--border-dark)',
+              backgroundColor: selectedStatus.toLowerCase().includes('reject') ? 'var(--status-danger-bg, rgba(239, 68, 68, 0.06))' : '#fbf9f5',
+              border: selectedStatus.toLowerCase().includes('reject') ? '1px solid var(--status-danger-border, #ef4444)' : order.status === 'Pending Slip Verification' ? '1px solid var(--gold-bright)' : '1px solid var(--border-dark)',
               borderRadius: '2px',
               padding: '1.4rem',
               marginTop: '1.5rem',
               marginBottom: '1.5rem'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: selectedStatus.toLowerCase().includes('reject') ? '#ef4444' : 'var(--gold-bright)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.1em' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: selectedStatus.toLowerCase().includes('reject') ? 'var(--status-danger-text, #dc2626)' : 'var(--gold-bright)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.1em' }}>
                   <Building2 size={16} />
                   <span>DIRECT BANK TRANSFER PAYMENT SLIP</span>
                 </div>
                 <span style={{
                   fontSize: '0.7rem',
-                  backgroundColor: selectedStatus.toLowerCase().includes('reject') ? 'rgba(239, 68, 68, 0.15)' : order.status === 'Pending Slip Verification' ? 'var(--gold-bright)' : '#1a1c22',
-                  color: selectedStatus.toLowerCase().includes('reject') ? '#ef4444' : order.status === 'Pending Slip Verification' ? '#000000' : 'var(--gold-bright)',
-                  border: selectedStatus.toLowerCase().includes('reject') ? '1px solid #ef4444' : 'none',
+                  backgroundColor: selectedStatus.toLowerCase().includes('reject') ? 'rgba(239, 68, 68, 0.12)' : order.status === 'Pending Slip Verification' ? 'var(--gold-bright)' : 'var(--status-success-bg)',
+                  color: selectedStatus.toLowerCase().includes('reject') ? 'var(--status-danger-text, #dc2626)' : order.status === 'Pending Slip Verification' ? '#ffffff' : 'var(--status-success-text)',
+                  border: selectedStatus.toLowerCase().includes('reject') ? '1px solid var(--status-danger-border, #ef4444)' : order.status === 'Pending Slip Verification' ? 'none' : '1px solid var(--status-success-border)',
                   fontWeight: 800,
                   padding: '2px 8px',
                   borderRadius: '1px'
