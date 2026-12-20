@@ -3,6 +3,7 @@ import { X, Check, Copy, ExternalLink, PackageCheck, Truck, Clock, ShieldCheck, 
 import { getBespokeDesigns, getBespokeDesignById } from '../../services/dbService';
 import { downloadImageFile } from '../../lib/bespokeMockupGenerator';
 import { formatWhatsAppPhone, generateShippingWhatsAppMessage, generateWhatsAppUrl } from '../../lib/orderWhatsAppNotifier';
+import { downloadOrderInvoice } from '../../lib/orderInvoiceGenerator';
 
 const BespokeItemAngleViewer = ({ customItem, linkedBespoke, itemCode, orderId }) => {
   const views = customItem?.views || linkedBespoke?.views || {};
@@ -103,6 +104,19 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
   const [whatsAppPhone, setWhatsAppPhone] = useState(order?.customerPhone || order?.phone || '');
   const [whatsAppCustomNote, setWhatsAppCustomNote] = useState('');
   const [whatsAppCopied, setWhatsAppCopied] = useState(false);
+  const [isDownloadingBill, setIsDownloadingBill] = useState(false);
+
+  const handlePrintBill = async () => {
+    if (!order || isDownloadingBill) return;
+    setIsDownloadingBill(true);
+    try {
+      await downloadOrderInvoice(order);
+    } catch (err) {
+      console.error('Admin bill PDF generation error:', err);
+    } finally {
+      setIsDownloadingBill(false);
+    }
+  };
 
   useEffect(() => {
     if (order?.status) {
@@ -279,11 +293,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
               <select
                 value={selectedStatus}
                 onChange={(e) => handleStatusSelectChange(e.target.value)}
-                className="admin-status-select"
-                style={{
-                  borderColor: selectedStatus.toLowerCase().includes('reject') ? '#ef4444' : undefined,
-                  color: selectedStatus.toLowerCase().includes('reject') ? '#ef4444' : undefined
-                }}
+                className={`admin-status-select ${selectedStatus.toLowerCase().replace(/[^a-z]/g, '-')}`}
               >
                 {statuses.map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -471,6 +481,30 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                     <span>START TO SHIP (DISPATCH ORDER)</span>
                   </button>
                 )}
+
+                {/* Print Bill / Official Invoice PDF Button */}
+                <button
+                  type="button"
+                  onClick={handlePrintBill}
+                  disabled={isDownloadingBill}
+                  className="btn-secondary-outline"
+                  style={{
+                    padding: '0.65rem 1.1rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    gap: '5px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    borderColor: 'var(--gold-border)',
+                    color: '#121316',
+                    cursor: isDownloadingBill ? 'wait' : 'pointer',
+                    opacity: isDownloadingBill ? 0.65 : 1
+                  }}
+                  title="Generate and download official PDF bill / invoice for this order"
+                >
+                  <Printer size={13} />
+                  <span>{isDownloadingBill ? 'GENERATING BILL...' : 'PRINT BILL'}</span>
+                </button>
 
                 {/* Direct WhatsApp Dispatch Notification Button */}
                 <button

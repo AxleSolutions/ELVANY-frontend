@@ -208,11 +208,11 @@ export const ProductsManager = ({
                   alignItems: 'center',
                   gap: '6px',
                   padding: '4px 10px',
-                  backgroundColor: selectedCategory === cat.id ? 'rgba(197, 160, 89, 0.18)' : '#141518',
+                  backgroundColor: selectedCategory === cat.id ? '#fdf8ee' : '#f8f6f2',
                   border: selectedCategory === cat.id ? '1px solid var(--gold-bright)' : '1px solid var(--border-dark)',
                   borderRadius: '20px',
                   fontSize: '0.76rem',
-                  color: selectedCategory === cat.id ? 'var(--gold-bright)' : '#ffffff'
+                  color: selectedCategory === cat.id ? 'var(--gold-bright)' : 'var(--text-light-primary)'
                 }}
               >
                 <span 
@@ -362,9 +362,9 @@ export const ProductsManager = ({
 
                       <td>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                          <strong style={{ color: totalUnits === 0 ? '#ef4444' : totalUnits < 5 ? '#f59e0b' : '#fff' }}>
+                          <strong style={{ color: totalUnits === 0 ? 'var(--status-danger-text)' : totalUnits < 5 ? 'var(--status-warning-text)' : 'var(--text-light-primary)' }}>
                             {totalUnits} Units
-                            {totalUnits === 0 && <span style={{ display: 'block', fontSize: '0.65rem', color: '#ef4444', fontWeight: 700 }}>OUT OF STOCK</span>}
+                            {totalUnits === 0 && <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--status-danger-text)', fontWeight: 700 }}>OUT OF STOCK</span>}
                           </strong>
                           {onToggleStock && (
                             <button
@@ -380,9 +380,9 @@ export const ProductsManager = ({
                                 fontWeight: 700,
                                 borderRadius: '2px',
                                 cursor: 'pointer',
-                                border: (totalUnits === 0 || product.status === 'Sold Out' || product.isOutOfStock === true) ? '1px solid var(--gold-bright)' : '1px solid rgba(239, 68, 68, 0.4)',
-                                backgroundColor: (totalUnits === 0 || product.status === 'Sold Out' || product.isOutOfStock === true) ? 'rgba(197, 160, 89, 0.15)' : 'rgba(239, 68, 68, 0.12)',
-                                color: (totalUnits === 0 || product.status === 'Sold Out' || product.isOutOfStock === true) ? 'var(--gold-bright)' : '#f87171',
+                                border: (totalUnits === 0 || product.status === 'Sold Out' || product.isOutOfStock === true) ? '1px solid var(--gold-bright)' : '1px solid var(--status-danger-border)',
+                                backgroundColor: (totalUnits === 0 || product.status === 'Sold Out' || product.isOutOfStock === true) ? '#fdf8ee' : 'var(--status-danger-bg)',
+                                color: (totalUnits === 0 || product.status === 'Sold Out' || product.isOutOfStock === true) ? 'var(--gold-bright)' : 'var(--status-danger-text)',
                                 whiteSpace: 'nowrap',
                                 transition: 'all 0.2s ease'
                               }}
@@ -410,9 +410,9 @@ export const ProductsManager = ({
                             gap: '6px',
                             padding: '6px 12px',
                             borderRadius: '20px',
-                            border: isActive ? '1px solid var(--gold-border)' : '1px solid rgba(239, 68, 68, 0.4)',
-                            backgroundColor: isActive ? 'rgba(197, 160, 89, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                            color: isActive ? 'var(--gold-bright)' : '#f87171',
+                            border: isActive ? '1px solid var(--status-success-border)' : '1px solid var(--status-danger-border)',
+                            backgroundColor: isActive ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
+                            color: isActive ? 'var(--status-success-text)' : 'var(--status-danger-text)',
                             fontSize: '0.72rem',
                             fontWeight: 700,
                             letterSpacing: '0.04em',
@@ -440,7 +440,7 @@ export const ProductsManager = ({
                               }
                             }}
                             title={isActive ? 'Deactivate Garment' : 'Activate Garment'}
-                            style={{ color: isActive ? 'var(--gold-bright)' : '#f87171' }}
+                            style={{ color: isActive ? 'var(--status-success-text)' : 'var(--status-danger-text)' }}
                           >
                             {isActive ? <Eye size={14} /> : <EyeOff size={14} />}
                           </button>

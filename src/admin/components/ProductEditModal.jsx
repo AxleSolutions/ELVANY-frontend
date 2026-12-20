@@ -789,7 +789,7 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                               height: '12px', 
                               borderRadius: '50%', 
                               backgroundColor: preset.hex,
-                              border: '1px solid rgba(255, 255, 255, 0.3)',
+                              border: '1px solid rgba(18, 19, 22, 0.22)',
                               display: 'inline-block' 
                             }} 
                           />
@@ -862,7 +862,7 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                             height: '18px', 
                             borderRadius: '50%', 
                             backgroundColor: col.hex,
-                            border: '1px solid rgba(255, 255, 255, 0.4)',
+                            border: '1px solid rgba(18, 19, 22, 0.22)',
                             display: 'inline-block',
                             boxShadow: '0 0 3px rgba(0,0,0,0.5)'
                           }} 
@@ -1005,7 +1005,7 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                 </div>
 
                 {uploadError && (
-                  <div style={{ color: '#f87171', fontSize: '0.74rem', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ color: '#dc2626', fontSize: '0.74rem', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <AlertCircle size={12} />
                     <span>{uploadError}</span>
                   </div>
@@ -1094,8 +1094,9 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                               width: '24px',
                               height: '24px',
                               borderRadius: '50%',
-                              backgroundColor: isPrimary ? 'var(--gold-bright)' : 'rgba(255, 255, 255, 0.1)',
-                              color: isPrimary ? '#000' : '#fff',
+                              backgroundColor: isPrimary ? 'var(--gold-bright)' : 'var(--bg-dark-elevated)',
+                              color: isPrimary ? '#ffffff' : 'var(--text-light-primary)',
+                              border: isPrimary ? 'none' : '1px solid var(--border-dark)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1120,7 +1121,7 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                                 {isPrimary ? (
                                   <span style={{ 
                                     fontSize: '0.66rem', 
-                                    color: '#000', 
+                                    color: '#ffffff', 
                                     backgroundColor: 'var(--gold-bright)', 
                                     padding: '1px 6px', 
                                     borderRadius: '2px', 
@@ -1159,9 +1160,10 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                               style={{
                                 width: '26px',
                                 height: '26px',
-                                backgroundColor: idx === 0 ? 'transparent' : 'rgba(255, 255, 255, 0.06)',
-                                border: '1px solid rgba(255, 255, 255, 0.1)',
-                                color: idx === 0 ? 'rgba(255, 255, 255, 0.2)' : '#fff',
+                                backgroundColor: idx === 0 ? 'transparent' : 'var(--bg-dark-elevated)',
+                                border: '1px solid var(--border-dark)',
+                                color: 'var(--text-light-primary)',
+                                opacity: idx === 0 ? 0.35 : 1,
                                 borderRadius: '2px',
                                 cursor: idx === 0 ? 'not-allowed' : 'pointer',
                                 display: 'flex',
@@ -1181,9 +1183,10 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                               style={{
                                 width: '26px',
                                 height: '26px',
-                                backgroundColor: idx === (formData.images?.length || 0) - 1 ? 'transparent' : 'rgba(255, 255, 255, 0.06)',
-                                border: '1px solid rgba(255, 255, 255, 0.1)',
-                                color: idx === (formData.images?.length || 0) - 1 ? 'rgba(255, 255, 255, 0.2)' : '#fff',
+                                backgroundColor: idx === (formData.images?.length || 0) - 1 ? 'transparent' : 'var(--bg-dark-elevated)',
+                                border: '1px solid var(--border-dark)',
+                                color: 'var(--text-light-primary)',
+                                opacity: idx === (formData.images?.length || 0) - 1 ? 0.35 : 1,
                                 borderRadius: '2px',
                                 cursor: idx === (formData.images?.length || 0) - 1 ? 'not-allowed' : 'pointer',
                                 display: 'flex',
@@ -1249,10 +1252,10 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
               </div>
 
               {/* AVAILABLE QUANTITY & INVENTORY MATRIX */}
-              <div className="admin-stock-matrix-box" style={{ padding: '1.2rem', backgroundColor: '#fbf9f5', border: '1px solid var(--border-dark)', borderRadius: '3px' }}>
+              <div className="admin-stock-matrix-box" style={{ padding: '1.2rem', backgroundColor: '#f8f6f2', border: '1px solid var(--border-dark)', borderRadius: '8px' }}>
                 
                 {/* Header with Total Available Units */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.8rem', paddingBottom: '0.6rem', borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.8rem', paddingBottom: '0.6rem', borderBottom: '1px solid var(--border-dark)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Package size={16} color="var(--gold-bright)" />
                     <span className="form-label" style={{ margin: 0, fontWeight: 700 }}>AVAILABLE STOCK QUANTITY</span>
@@ -1269,10 +1272,10 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                         padding: '3px 8px',
                         fontSize: '0.68rem',
                         fontWeight: 600,
-                        backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                        border: '1px solid #ef4444',
-                        color: '#f87171',
-                        borderRadius: '2px',
+                        backgroundColor: 'var(--status-danger-bg)',
+                        border: '1px solid var(--status-danger-border)',
+                        color: 'var(--status-danger-text)',
+                        borderRadius: '6px',
                         cursor: 'pointer'
                       }}
                       title="Set all size stocks to 0 and mark garment as Out of Stock"
@@ -1280,11 +1283,11 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                       Set Out of Stock (0)
                     </button>
                     <div style={{
-                      backgroundColor: totalUnits === 0 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(197, 160, 89, 0.15)',
-                      border: totalUnits === 0 ? '1px solid #ef4444' : '1px solid var(--gold-bright)',
-                      color: totalUnits === 0 ? '#f87171' : 'var(--gold-bright)',
+                      backgroundColor: totalUnits === 0 ? 'var(--status-danger-bg)' : '#fdf8ee',
+                      border: totalUnits === 0 ? '1px solid var(--status-danger-border)' : '1px solid var(--gold-bright)',
+                      color: totalUnits === 0 ? 'var(--status-danger-text)' : 'var(--gold-bright)',
                       padding: '3px 10px',
-                      borderRadius: '2px',
+                      borderRadius: '6px',
                       fontFamily: 'var(--font-display)',
                       fontWeight: 700,
                       fontSize: '0.86rem'
@@ -1427,7 +1430,7 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
                 </div>
 
                 {/* Add Custom Size Input */}
-                <div style={{ display: 'flex', gap: '8px', marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '10px', paddingTop: '8px', borderTop: '1px solid var(--border-light)' }}>
                   <input
                     type="text"
                     placeholder="Add size (e.g. XXL (46) or Oversized)"
@@ -1454,7 +1457,7 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
 
           </div>
 
-          <div className="admin-dialog-actions" style={{ marginTop: '1.6rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.2rem' }}>
+          <div className="admin-dialog-actions" style={{ marginTop: '1.6rem', borderTop: '1px solid var(--border-dark)', paddingTop: '1.2rem' }}>
             <button type="button" className="btn-secondary-outline" onClick={onClose}>
               Cancel
             </button>

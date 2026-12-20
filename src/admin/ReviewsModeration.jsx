@@ -38,7 +38,7 @@ export const ReviewsModeration = ({ reviews, onToggleStatus, onDeleteReview }) =
         </div>
         <div className="admin-stat-card">
           <span className="admin-stat-title">PENDING MODERATION</span>
-          <div className="admin-stat-value" style={{ color: reviews.filter(r => r.status === 'Pending').length > 0 ? '#eab308' : 'var(--gold-bright)' }}>
+          <div className="admin-stat-value" style={{ color: reviews.filter(r => r.status === 'Pending').length > 0 ? 'var(--status-warning-text)' : 'var(--gold-bright)' }}>
             {reviews.filter(r => r.status === 'Pending').length} Reviews
           </div>
           <span className="admin-stat-subtext">Awaiting Public Storefront Approval</span>

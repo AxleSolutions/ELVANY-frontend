@@ -292,7 +292,7 @@ export const AdminDashboard = ({
               </button>
             </div>
 
-            <div style={{ padding: '1rem', background: '#fbf9f5', border: '1px solid var(--border-dark)', borderRadius: '2px', marginBottom: '0.8rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '0.95rem 1.1rem', background: '#f8f6f2', border: '1px solid var(--border-dark)', borderRadius: '6px', margin: '1rem 1.25rem 0.15rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <span style={{ fontSize: '0.68rem', color: 'var(--text-light-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'block' }}>Total Subscribed Clients</span>
                 <strong style={{ fontSize: '1.2rem', color: '#121316', fontFamily: 'var(--font-display)' }}>
@@ -312,7 +312,7 @@ export const AdminDashboard = ({
                 </div>
               ) : (
                 subscribers.slice(0, 4).map((s, idx) => (
-                  <div key={s.id || idx} className="admin-stock-alert-item" style={{ padding: '0.6rem 0' }}>
+                  <div key={s.id || idx} className="admin-stock-alert-item">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--gold-bright)' }} />
                       <span style={{ color: '#121316', fontSize: '0.8rem' }}>{s.email}</span>
@@ -330,7 +330,7 @@ export const AdminDashboard = ({
           <div className="admin-card">
             <div className="admin-card-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <AlertTriangle size={16} color="#eab308" />
+                <AlertTriangle size={16} color="var(--status-warning-text)" />
                 <h3 className="admin-card-title">Atelier Stock Watch</h3>
               </div>
               <button 
@@ -352,7 +352,7 @@ export const AdminDashboard = ({
                       <span style={{ fontSize: '0.72rem', color: 'var(--text-light-muted)' }}>{prod.category} • {prod.gsm} GSM</span>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <span style={{ color: '#f87171', fontWeight: 600, fontSize: '0.82rem' }}>{total} in stock</span>
+                      <span style={{ color: 'var(--status-danger-text)', fontWeight: 600, fontSize: '0.82rem' }}>{total} in stock</span>
                       <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-light-muted)' }}>Urgent restock</span>
                     </div>
                   </div>

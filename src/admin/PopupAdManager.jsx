@@ -244,9 +244,9 @@ export const PopupAdManager = ({
 
       {savedSuccess && (
         <div style={{
-          backgroundColor: 'rgba(34, 197, 94, 0.1)',
-          border: '1px solid rgba(34, 197, 94, 0.3)',
-          color: '#4ade80',
+          backgroundColor: 'var(--status-success-bg)',
+          border: '1px solid var(--status-success-border)',
+          color: 'var(--status-success-text)',
           padding: '0.9rem 1.4rem',
           borderRadius: '4px',
           marginBottom: '2rem',
@@ -282,9 +282,9 @@ export const PopupAdManager = ({
                 type="button"
                 onClick={handleToggleStatus}
                 style={{
-                  backgroundColor: formData.enabled ? 'var(--gold-bright)' : 'rgba(255, 255, 255, 0.1)',
-                  color: formData.enabled ? '#000000' : 'var(--text-light-muted)',
-                  border: formData.enabled ? '1px solid var(--gold-bright)' : '1px solid rgba(255, 255, 255, 0.2)',
+                  backgroundColor: formData.enabled ? 'var(--status-success-bg)' : '#f3f1ec',
+                  color: formData.enabled ? 'var(--status-success-text)' : 'var(--text-light-secondary)',
+                  border: formData.enabled ? '1px solid var(--status-success-border)' : '1px solid var(--border-dark)',
                   padding: '0.6rem 1.4rem',
                   borderRadius: '20px',
                   fontWeight: 700,
@@ -301,7 +301,7 @@ export const PopupAdManager = ({
                   width: '8px',
                   height: '8px',
                   borderRadius: '50%',
-                  backgroundColor: formData.enabled ? '#000000' : 'rgba(255, 255, 255, 0.4)'
+                  backgroundColor: formData.enabled ? 'var(--status-success-text)' : 'var(--text-light-muted)'
                 }} />
                 <span>{formData.enabled ? 'ACTIVE ON HOME' : 'DISABLED'}</span>
               </button>
@@ -493,13 +493,13 @@ export const PopupAdManager = ({
               </div>
 
               {/* Device Selector */}
-              <div style={{ display: 'flex', gap: '4px', backgroundColor: 'rgba(255, 255, 255, 0.05)', padding: '3px', borderRadius: '4px' }}>
+              <div style={{ display: 'flex', gap: '4px', backgroundColor: '#f3f1ec', border: '1px solid var(--border-dark)', padding: '3px', borderRadius: '6px' }}>
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('desktop')}
                   style={{
-                    background: previewDevice === 'desktop' ? 'var(--gold-bright)' : 'none',
-                    color: previewDevice === 'desktop' ? '#000000' : 'var(--text-light-muted)',
+                    background: previewDevice === 'desktop' ? 'var(--bg-sidebar)' : 'none',
+                    color: previewDevice === 'desktop' ? '#ffffff' : 'var(--text-light-secondary)',
                     border: 'none',
                     padding: '4px 8px',
                     borderRadius: '2px',
