@@ -594,7 +594,7 @@ const ProductDetailPageInner = ({
             </div>
 
             <p className="pdp-description">
-              {product.tagline || 'Essential everyday tee'}. Knitted with tightly spun resilient yarns to produce an opaque, structured fabric that drapes cleanly and holds its collar shape.
+              {product.tagline || 'Essential everyday tee'}, Made with high-quality, soft fabric that feels comfortable to wear, holds its shape well, and gives a clean, stylish look.
             </p>
 
             <div className="pdp-divider" />

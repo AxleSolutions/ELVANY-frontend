@@ -758,6 +758,21 @@ function resolvePaymentMethod(o) {
   return 'Direct Bank Transfer';
 }
 
+// SKU for an order line: saved on the item, else on the matched stored item, else from the product catalog
+function resolveItemSku(item, matched) {
+  if (item?.sku) return item.sku;
+  if (matched?.sku) return matched.sku;
+  try {
+    const raw = localStorage.getItem('elvany_catalog_cache');
+    const catalog = raw ? JSON.parse(raw) : [];
+    const productId = String(item?.product_id || item?.productId || '');
+    const product = Array.isArray(catalog) ? catalog.find(p => String(p.id) === productId) : null;
+    return product?.sku || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getOrders() {
   const apiUrl = getApiUrl();
 
@@ -798,6 +813,7 @@ export async function getOrders() {
               const matched = storedItems.find(si => (si.id === i.product_id || (si.name || si.title) === (i.product_title || i.title || i.name)));
               return {
                 productId: i.product_id || i.productId,
+                sku: resolveItemSku(i, matched),
                 title: i.product_title || i.title || i.name,
                 name: i.product_title || i.name || i.title,
                 size: cleanSizeCode(i.size || i.selectedSize || 'M'),
@@ -871,6 +887,7 @@ export async function getOrders() {
               const matched = storedItems.find(si => (si.id === i.product_id || (si.name || si.title) === i.product_title));
               return {
                 productId: i.product_id,
+                sku: resolveItemSku(i, matched),
                 title: i.product_title,
                 name: i.product_title,
                 size: i.size,

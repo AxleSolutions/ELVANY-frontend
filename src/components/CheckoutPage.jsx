@@ -611,6 +611,7 @@ export const CheckoutPage = ({
         items: cart.map((c) => ({
           productId: c.id,
           id: c.id,
+          sku: c.sku || '',
           name: c.name || c.title || 'Haute Atelier T-Shirt',
           title: c.name || c.title || 'Haute Atelier T-Shirt',
           color: c.color || 'Onyx Black',
