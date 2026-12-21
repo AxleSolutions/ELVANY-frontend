@@ -483,12 +483,13 @@ export const CheckoutPage = ({
     }
 
     const cleanSecondary = (secondaryPhone || '').trim().replace(/[\s\-]/g, '');
-    if (!secondaryPhone || !secondaryPhone.trim()) {
-      errors.secondaryPhone = 'Secondary mobile phone number is required.';
-    } else if (!sriLankanMobileRegex.test(cleanSecondary)) {
-      errors.secondaryPhone = 'Enter a valid mobile number: 07XXXXXXXX, 7XXXXXXXX, or +947XXXXXXXX.';
-    } else if (cleanSecondary === cleanPhone) {
-      errors.secondaryPhone = 'Secondary number cannot be the same as your primary number.';
+    // Secondary phone is optional; when it is entered, it must be a valid, different number
+    if (cleanSecondary) {
+      if (!sriLankanMobileRegex.test(cleanSecondary)) {
+        errors.secondaryPhone = 'Enter a valid mobile number: 07XXXXXXXX, 7XXXXXXXX, or +947XXXXXXXX.';
+      } else if (cleanSecondary === cleanPhone) {
+        errors.secondaryPhone = 'Secondary number cannot be the same as your primary number.';
+      }
     }
 
     if (!address || !address.trim()) {
@@ -1456,7 +1457,7 @@ export const CheckoutPage = ({
                     </div>
 
                     <div className="checkout-form-group">
-                      <label className="form-label" htmlFor="checkout-secondaryPhone">SECONDARY MOBILE PHONE *</label>
+                      <label className="form-label" htmlFor="checkout-secondaryPhone">SECONDARY MOBILE PHONE</label>
                       <input 
                         id="checkout-secondaryPhone"
                         type="tel" 
