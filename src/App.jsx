@@ -63,7 +63,7 @@ export function App() {
 
   // Dynamic Catalog State (always sourced from the live database)
   const [productsList, setProductsList] = useState([]);
-  const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
 
   // Offers State (always sourced from the live database)
   const [offers, setOffers] = useState([]);
@@ -109,6 +109,7 @@ export function App() {
     // Immediate check if browser reports offline
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setIsDataSyncFailed(true);
+      setIsLoadingCatalog(false);
       if (isManualRetry) setIsRetryingSync(false);
       return;
     }
@@ -1176,6 +1177,7 @@ const safeSaveCartToLocalStorage = (cart) => {
                 onSelectProduct={navigateToProduct}
                 onAddToCart={handleAddToCart}
                 addedItemId={addedItemId}
+                isLoading={isLoadingCatalog}
               />
             } 
           />

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { Home, ArrowLeft, ShoppingBag, Check, Shield, RefreshCw, Truck, Star, ThumbsUp, Zap, Sparkles, Percent, Edit3, X, MessageSquare, ShieldCheck, Bell, Ruler, Camera, Maximize2 } from 'lucide-react';
 import { RestockRequestModal } from './RestockRequestModal';
+import { LuxuryLoader } from './LuxuryLoader';
 import { MobileStickyBuyBar } from './MobileStickyBuyBar';
 import { SizeChartModal } from './SizeChartModal';
 import { KokoLogo } from './PaymentLogos';
@@ -213,11 +214,12 @@ const ProductDetailPageInner = ({
   onBackToHome,
   onSelectProduct,
   onAddToCart,
-  addedItemId
+  addedItemId,
+  isLoading = false
 }) => {
   const { id } = useParams();
   const decodedId = id ? decodeURIComponent(id).trim().toLowerCase() : '';
-  const product = propProduct || products.find((p) => {
+  const matchedProduct = propProduct || products.find((p) => {
     if (!p) return false;
     return (
       (p.id && String(p.id).toLowerCase() === decodedId) ||
@@ -225,7 +227,8 @@ const ProductDetailPageInner = ({
       (p.title && String(p.title).trim().toLowerCase() === decodedId) ||
       (p.name && String(p.name).trim().toLowerCase() === decodedId)
     );
-  }) || products[0] || {};
+  });
+  const product = matchedProduct || products[0] || {};
 
   // Check if this product has an active, unexpired promotional offer with units remaining
   const activeOffer = (offers || []).find(o =>
@@ -368,6 +371,16 @@ const ProductDetailPageInner = ({
   const selectedSizeStock = (product?.inventory && product?.inventory[selectedSize] !== undefined)
     ? Number(product.inventory[selectedSize])
     : (product?.totalStock || 10);
+
+  // Catalog still loading and this garment is not in the list yet (e.g. after a page refresh):
+  // show the loader instead of a blank or wrong product
+  if (isLoading && !matchedProduct) {
+    return (
+      <div style={{ minHeight: '60vh' }}>
+        <LuxuryLoader isVisible={true} />
+      </div>
+    );
+  }
 
   return (
     <div className="product-detail-page">

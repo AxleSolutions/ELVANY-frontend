@@ -1261,7 +1261,7 @@ export const CheckoutPage = ({
                         }}
                       >
                         <UserCheck size={13} color="#000000" />
-                        <span style={{ color: '#000000' }}>Sign In to Auto-Fill</span>
+                        <span style={{ color: '#000000' }}>Sign In</span>
                       </button>
                     )}
                   </div>
