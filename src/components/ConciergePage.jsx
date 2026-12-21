@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Home, Mail, Phone, Check, Clock, ShieldCheck, Copy, Sparkles, ArrowLeft, ChevronDown, PackageCheck, Scissors } from 'lucide-react';
+import { Home, Mail, Phone, Check, Clock, ShieldCheck, Copy, ArrowLeft, ChevronDown, PackageCheck } from 'lucide-react';
 
 export const ConciergePage = () => {
   const navigate = useNavigate();
@@ -16,31 +16,27 @@ export const ConciergePage = () => {
 
   const faqs = [
     {
-      q: 'How does bespoke sizing guidance work?',
-      a: 'Our senior advisors analyze your shoulder width, chest circumference, and preferred drape to recommend the exact architectural silhouette between our tailored regular and relaxed drop-shoulder cuts.'
+      q: 'How do I track my order?',
+      a: 'Send us your order number by email or WhatsApp and we will share the latest update on your order.'
     },
     {
-      q: 'What are the delivery timelines across Sri Lanka?',
-      a: 'Orders placed before 2:00 PM are processed same-day. Complimentary white-glove express courier delivers within 24 to 48 hours across Kandy, Galle, and all island-wide destinations.'
+      q: 'How do I choose the right size?',
+      a: 'Check the size chart on each garment page before ordering. If you are not sure, message us and we will help you choose.'
     },
     {
-      q: 'Can I schedule a private fabric consultation or bespoke order?',
-      a: 'Yes. Contact our primary or secondary advisors directly via WhatsApp or phone to coordinate bespoke sizing or private capsule appointments.'
-    },
-    {
-      q: 'What is the return and exchange policy for ELVANY garments?',
-      a: 'We offer a 7-day complimentary exchange window for unworn garments in original architectural packaging with security tags intact.'
+      q: 'How do I return or exchange a garment?',
+      a: 'We offer a 7-day exchange for unworn garments in original packaging with the tags intact. Message us to start an exchange.'
     }
   ];
 
   return (
     <div className="concierge-page">
       <div className="concierge-container">
-        
+
         {/* Top Breadcrumb Navigation */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', fontSize: '0.8rem' }}>
-            <button 
+            <button
               type="button"
               className="search-back-btn"
               onClick={() => navigate('/')}
@@ -51,11 +47,11 @@ export const ConciergePage = () => {
             </button>
             <span style={{ color: '#d4cdc3' }}>/</span>
             <span style={{ color: '#8f6f32', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 600 }}>
-              PRIVATE CLIENT CONCIERGE
+              CONTACT US
             </span>
           </div>
 
-          <button 
+          <button
             type="button"
             onClick={() => navigate('/')}
             className="section-action-link"
@@ -71,34 +67,34 @@ export const ConciergePage = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem', position: 'relative', zIndex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
               <div className="concierge-avatar">
-                <img 
-                  src="/logo/Main-3.png" 
-                  alt="ELVANY Monogram" 
+                <img
+                  src="/logo/Main-3.png"
+                  alt="ELVANY Monogram"
                   style={{ width: '34px', height: '34px', objectFit: 'contain' }}
                 />
               </div>
 
               <div>
                 <div style={{ color: '#8f6f32', fontSize: '0.7rem', letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 700, marginBottom: '0.25rem' }}>
-                  ELVANY ATELIER CONCIERGE
+                  ELVANY
                 </div>
                 <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.75rem, 3.2vw, 2.3rem)', fontWeight: 400, color: '#121316', margin: 0 }}>
-                  Private Client Advisory
+                  Contact Us
                 </h1>
               </div>
             </div>
 
             <div className="concierge-status-pill">
               <span className="concierge-status-dot" />
-              <span>Advisors Active • Mon – Fri • 9:00 AM – 9:00 PM</span>
+              <span>Questions about orders, sizing or garments? We are here to help.</span>
             </div>
           </div>
         </div>
 
         {/* Direct Advisory Communication Cards Grid */}
         <div className="concierge-channels-grid">
-          
-          {/* Email Concierge Card */}
+
+          {/* Email Card */}
           <div className="concierge-channel-card">
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1rem' }}>
@@ -118,9 +114,9 @@ export const ConciergePage = () => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.66rem', color: '#8f6f32', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 700 }}>
-                    DIRECT EMAIL CONCIERGE
+                    EMAIL
                   </div>
-                  <a 
+                  <a
                     href="mailto:elvanywear@gmail.com"
                     style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: '#121316', fontWeight: 600, textDecoration: 'none' }}
                   >
@@ -130,7 +126,7 @@ export const ConciergePage = () => {
               </div>
 
               <p style={{ fontSize: '0.82rem', color: '#4a4c54', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                Guaranteed priority response within 2 hours for styling recommendations, custom garment measurements, and order tracking.
+                Send us your questions about orders, sizing or garments by email.
               </p>
             </div>
 
@@ -165,7 +161,7 @@ export const ConciergePage = () => {
             </div>
           </div>
 
-          {/* Voice & WhatsApp Concierge Hotlines Card */}
+          {/* Phone & WhatsApp Card */}
           <div className="concierge-channel-card">
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.2rem' }}>
@@ -185,18 +181,17 @@ export const ConciergePage = () => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.66rem', color: '#8f6f32', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 700 }}>
-                    DIRECT ADVISORY HOTLINES
+                    PHONE & WHATSAPP
                   </div>
                   <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.15rem', color: '#121316' }}>
-                    Voice & WhatsApp Concierge
+                    Call or message us
                   </div>
                 </div>
               </div>
 
-              {/* Dedicated Atelier Advisor */}
               <div className="concierge-advisor-row" style={{ marginBottom: 0 }}>
                 <div>
-                  <div style={{ fontSize: '0.64rem', color: '#767982', letterSpacing: '0.08em' }}>DIRECT ATELIER ADVISOR</div>
+                  <div style={{ fontSize: '0.64rem', color: '#767982', letterSpacing: '0.08em' }}>PHONE</div>
                   <a href="tel:0765293943" style={{ fontFamily: 'var(--font-display)', color: '#8f6f32', fontWeight: 600, fontSize: '1.05rem', textDecoration: 'none' }}>
                     076 529 3943
                   </a>
@@ -223,40 +218,40 @@ export const ConciergePage = () => {
 
         </div>
 
-        {/* Atelier Operating Hours & Commitments Banner */}
+        {/* Quick Info Row */}
         <div className="concierge-privileges-grid">
           <div className="concierge-privilege-item">
             <Clock size={20} color="#8f6f32" style={{ flexShrink: 0 }} />
             <div>
               <div style={{ fontSize: '0.66rem', color: '#8f6f32', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700 }}>OPERATING HOURS</div>
-              <div style={{ fontSize: '0.82rem', color: '#121316', marginTop: '2px', fontWeight: 600 }}>Mon – Fri • 9:00 AM – 9:00 PM</div>
+              <div style={{ fontSize: '0.82rem', color: '#121316', marginTop: '2px', fontWeight: 600 }}>Mon – Sat • 8:00 AM – 5:00 PM</div>
             </div>
           </div>
 
           <div className="concierge-privilege-item">
             <PackageCheck size={20} color="#8f6f32" style={{ flexShrink: 0 }} />
             <div>
-              <div style={{ fontSize: '0.66rem', color: '#8f6f32', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700 }}>ISLAND-WIDE COURIER</div>
-              <div style={{ fontSize: '0.82rem', color: '#121316', marginTop: '2px', fontWeight: 600 }}>24 – 48 Hour White-Glove Dispatch</div>
+              <div style={{ fontSize: '0.66rem', color: '#8f6f32', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700 }}>DELIVERY</div>
+              <div style={{ fontSize: '0.82rem', color: '#121316', marginTop: '2px', fontWeight: 600 }}>Island-wide courier</div>
             </div>
           </div>
 
           <div className="concierge-privilege-item">
             <ShieldCheck size={20} color="#8f6f32" style={{ flexShrink: 0 }} />
             <div>
-              <div style={{ fontSize: '0.66rem', color: '#8f6f32', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700 }}>CONFIDENTIALITY</div>
-              <div style={{ fontSize: '0.82rem', color: '#121316', marginTop: '2px', fontWeight: 600 }}>Private Client Discretion</div>
+              <div style={{ fontSize: '0.66rem', color: '#8f6f32', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700 }}>EXCHANGES</div>
+              <div style={{ fontSize: '0.82rem', color: '#121316', marginTop: '2px', fontWeight: 600 }}>7-day exchange window</div>
             </div>
           </div>
         </div>
 
-        {/* Frequently Answered Inquiries Accordion */}
+        {/* Common Questions Accordion */}
         <div className="concierge-faq-card">
           <div style={{ color: '#8f6f32', fontSize: '0.68rem', letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 700, marginBottom: '0.25rem' }}>
-            FREQUENTLY ANSWERED INQUIRIES
+            COMMON QUESTIONS
           </div>
           <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.45rem', color: '#121316', marginBottom: '1.25rem', fontWeight: 400 }}>
-            Atelier Protocols & Services
+            Frequently Asked
           </h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
