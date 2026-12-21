@@ -35,8 +35,8 @@ function getCuratedRecommendations(currentProduct, allProducts = []) {
   // Filter out the current active item and draft/archived records
   const candidates = allProducts.filter((p) => {
     if (!p) return false;
-    const isSame = (p.id && currentProduct.id && p.id === currentProduct.id) || 
-                   (p.slug && currentProduct.slug && p.slug === currentProduct.slug);
+    const isSame = (p.id && currentProduct.id && p.id === currentProduct.id) ||
+      (p.slug && currentProduct.slug && p.slug === currentProduct.slug);
     if (isSame) return false;
     if (p.status === 'Draft' || p.status === 'Archived') return false;
     return true;
@@ -56,8 +56,8 @@ function getCuratedRecommendations(currentProduct, allProducts = []) {
   const curColor = (currentProduct.color || '').toLowerCase();
   const curFabric = (currentProduct.fabricProvenance || currentProduct.tagline || getDetailsText(currentProduct) || '').toLowerCase();
   const curPrice = Number(currentProduct.priceLKR || currentProduct.price || currentProduct.base_price_lkr) || 18500;
-  const curColorsAvailable = Array.isArray(currentProduct.colorsAvailable) 
-    ? currentProduct.colorsAvailable.map(c => String(c).toLowerCase()) 
+  const curColorsAvailable = Array.isArray(currentProduct.colorsAvailable)
+    ? currentProduct.colorsAvailable.map(c => String(c).toLowerCase())
     : [];
 
   const scored = candidates.map((p) => {
@@ -69,8 +69,8 @@ function getCuratedRecommendations(currentProduct, allProducts = []) {
     const pColor = (p.color || '').toLowerCase();
     const pFabric = (p.fabricProvenance || p.tagline || getDetailsText(p) || '').toLowerCase();
     const pPrice = Number(p.priceLKR || p.price || p.base_price_lkr) || 18500;
-    const pColorsAvailable = Array.isArray(p.colorsAvailable) 
-      ? p.colorsAvailable.map(c => String(c).toLowerCase()) 
+    const pColorsAvailable = Array.isArray(p.colorsAvailable)
+      ? p.colorsAvailable.map(c => String(c).toLowerCase())
       : [];
 
     // 1. Same Architectural Category / Pillar (e.g. Heavyweight, Silk-Cotton, Oversized)
@@ -229,7 +229,7 @@ const ProductDetailPageInner = ({
   }) || products[0] || PRODUCTS[0] || {};
 
   // Check if this product has an active, unexpired promotional offer with units remaining
-  const activeOffer = (offers || []).find(o => 
+  const activeOffer = (offers || []).find(o =>
     isOfferLive(o) && (
       (o.productId && (String(o.productId) === String(product?.id) || String(o.productId) === String(product?.slug))) ||
       (o.productName && (product?.title || product?.name) && o.productName.trim().toLowerCase() === (product?.title || product?.name).trim().toLowerCase())
@@ -237,7 +237,7 @@ const ProductDetailPageInner = ({
   );
 
   // Check if this product has a privilege offer whose allocations are 100% claimed
-  const claimedOutOffer = !activeOffer ? (offers || []).find(o => 
+  const claimedOutOffer = !activeOffer ? (offers || []).find(o =>
     o && o.isActive !== false && (
       (o.productId && (String(o.productId) === String(product?.id) || String(o.productId) === String(product?.slug))) ||
       (o.productName && (product?.title || product?.name) && o.productName.trim().toLowerCase() === (product?.title || product?.name).trim().toLowerCase())
@@ -279,18 +279,18 @@ const ProductDetailPageInner = ({
   const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
 
-  
+
   // Dynamic color palette mapping from product configuration
   const derivedColors = Array.isArray(product?.colors) && product.colors.length > 0
     ? product.colors.map(c => ({
-        name: typeof c === 'string' ? c : (c.name || 'Custom Shade'),
-        hex: typeof c === 'string' ? '#121316' : (c.hex || '#121316')
-      }))
+      name: typeof c === 'string' ? c : (c.name || 'Custom Shade'),
+      hex: typeof c === 'string' ? '#121316' : (c.hex || '#121316')
+    }))
     : Array.isArray(product?.colorsAvailable) && product.colorsAvailable.length > 0
       ? product.colorsAvailable.map((hex, idx) => ({
-          name: idx === 0 ? (product.color || 'Primary Shade') : `Tone ${idx + 1}`,
-          hex
-        }))
+        name: idx === 0 ? (product.color || 'Primary Shade') : `Tone ${idx + 1}`,
+        hex
+      }))
       : [{ name: product?.color || 'Onyx Black', hex: product?.colorHex || '#121316' }];
 
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
@@ -314,12 +314,12 @@ const ProductDetailPageInner = ({
   // Customer Reviews List (combining static reviews with dynamically submitted reviews)
   const getProductReviews = () => {
     if (!product) return [];
-    const list = allReviewsMap[product.id] || 
-                 (product.slug && allReviewsMap[product.slug]) || 
-                 (product.title && allReviewsMap[product.title]) || 
-                 (product.name && allReviewsMap[product.name]) ||
-                 product.reviews || 
-                 [];
+    const list = allReviewsMap[product.id] ||
+      (product.slug && allReviewsMap[product.slug]) ||
+      (product.title && allReviewsMap[product.title]) ||
+      (product.name && allReviewsMap[product.name]) ||
+      product.reviews ||
+      [];
     return list;
   };
 
@@ -341,8 +341,8 @@ const ProductDetailPageInner = ({
     return `LKR ${num.toLocaleString()}`;
   };
 
-  const images = product.images && product.images.length > 0 
-    ? product.images 
+  const images = product.images && product.images.length > 0
+    ? product.images
     : [product.image || '/images/hero_tshirt.webp'];
 
   const handleHelpfulClick = (revId) => {
@@ -376,7 +376,7 @@ const ProductDetailPageInner = ({
       <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', fontSize: '0.8rem' }}>
-            <button 
+            <button
               className="search-back-btn"
               onClick={onBackToHome}
               style={{ marginBottom: 0 }}
@@ -385,7 +385,7 @@ const ProductDetailPageInner = ({
               <span>HOME</span>
             </button>
             <span style={{ color: '#b8b4ab' }}>/</span>
-            <button 
+            <button
               onClick={onBackToCollection}
               style={{ background: 'none', border: 'none', color: '#4a4c54', cursor: 'pointer', fontSize: '0.8rem', letterSpacing: '0.08em', fontWeight: 500 }}
             >
@@ -395,7 +395,7 @@ const ProductDetailPageInner = ({
             <span style={{ color: '#8f6f32', letterSpacing: '0.06em', fontWeight: 600 }}>{product.name}</span>
           </div>
 
-          <button 
+          <button
             className="search-back-btn"
             onClick={onBackToCollection}
             style={{ marginBottom: 0 }}
@@ -409,15 +409,15 @@ const ProductDetailPageInner = ({
       {/* Main PDP Grid */}
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div className="pdp-grid">
-          
+
           {/* Left Column: Gallery */}
           <div className="pdp-gallery-column">
             <div className="pdp-main-image-wrap">
-              <img 
+              <img
                 key={images[activeImageIndex] || activeImageIndex}
-                src={images[activeImageIndex]} 
-                alt={product.name} 
-                className="pdp-main-img" 
+                src={images[activeImageIndex]}
+                alt={product.name}
+                className="pdp-main-img"
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
@@ -471,7 +471,7 @@ const ProductDetailPageInner = ({
 
           {/* Right Column: Information & Purchase Box */}
           <div className="pdp-buybox-column">
-            
+
             {/* Inverted Gold Active Promotional Offer Banner */}
             {isOfferActive && (
               <div style={{
@@ -516,9 +516,13 @@ const ProductDetailPageInner = ({
               </div>
             )}
 
-            <div className="pdp-tagline">FLORENTINE SARTORIAL KNITWEAR</div>
             <h1 className="pdp-title">{product.name}</h1>
-            
+            {product.sku && (
+              <p style={{ margin: '-0.6rem 0 1rem', fontSize: '0.72rem', letterSpacing: '0.04em', color: 'var(--text-light-muted)' }}>
+                SKU: {product.sku}
+              </p>
+            )}
+
             {/* Star Rating Summary Header */}
             {totalReviewsCount > 0 ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.2rem' }}>
@@ -551,7 +555,7 @@ const ProductDetailPageInner = ({
               <span className="pdp-price" style={{ color: '#8f6f32' }}>
                 {formatLKR(effectivePrice)}
               </span>
-              
+
               {isOfferActive && originalPrice && (
                 <span style={{ fontSize: '1.15rem', color: '#767982', textDecoration: 'line-through', opacity: 0.7 }}>
                   {formatLKR(originalPrice)}
@@ -607,11 +611,11 @@ const ProductDetailPageInner = ({
                   const isSelected = selectedColorIndex === idx;
 
                   return (
-                    <button 
-                      key={`${col.hex}-${idx}`} 
+                    <button
+                      key={`${col.hex}-${idx}`}
                       type="button"
-                      className="color-dot" 
-                      style={{ 
+                      className="color-dot"
+                      style={{
                         backgroundColor: col.hex,
                         width: '26px',
                         height: '26px',
@@ -623,7 +627,7 @@ const ProductDetailPageInner = ({
                         transform: isSelected ? 'scale(1.15)' : 'scale(1)',
                         transition: 'all 0.2s ease',
                         padding: 0
-                      }} 
+                      }}
                       onClick={() => {
                         setSelectedColorIndex(idx);
                         setSelectedColor(col.name);
@@ -640,8 +644,8 @@ const ProductDetailPageInner = ({
               <div className="pdp-label-row">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                   <span className="pdp-label">SELECT SIZE</span>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => setIsSizeChartOpen(true)}
                     className="pdp-size-guide-btn"
                     title="Open Official Sizing Chart"
@@ -714,8 +718,8 @@ const ProductDetailPageInner = ({
               return (
                 <div className="pdp-actions-row">
                   <div className="pdp-qty-selector" style={{ opacity: isAvailable ? 1 : 0.4 }}>
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       onClick={() => setQty(Math.max(1, qty - 1))}
                       className="pdp-qty-btn"
                       disabled={!isAvailable || qty <= 1}
@@ -723,8 +727,8 @@ const ProductDetailPageInner = ({
                       -
                     </button>
                     <span className="pdp-qty-value">{isAvailable ? Math.min(qty, selectedSizeStock) : 0}</span>
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       onClick={() => setQty(Math.min(selectedSizeStock, qty + 1))}
                       className="pdp-qty-btn"
                       disabled={!isAvailable || qty >= selectedSizeStock}
@@ -819,25 +823,25 @@ const ProductDetailPageInner = ({
         {/* Technical Specifications Tabs */}
         <div className="pdp-tabs-section">
           <div className="pdp-tabs-header">
-            <button 
+            <button
               className={`pdp-tab-btn ${activeTab === 'fabric' ? 'active' : ''}`}
               onClick={() => setActiveTab('fabric')}
             >
               FABRIC PROVENANCE & WEIGHT
             </button>
-            <button 
+            <button
               className={`pdp-tab-btn ${activeTab === 'silhouette' ? 'active' : ''}`}
               onClick={() => setActiveTab('silhouette')}
             >
               SILHOUETTE ARCHITECTURE
             </button>
-            <button 
+            <button
               className={`pdp-tab-btn ${activeTab === 'care' ? 'active' : ''}`}
               onClick={() => setActiveTab('care')}
             >
               CARE & LONGEVITY
             </button>
-            <button 
+            <button
               className={`pdp-tab-btn ${activeTab === 'reviews' ? 'active' : ''}`}
               onClick={() => setActiveTab('reviews')}
             >
@@ -955,8 +959,8 @@ const ProductDetailPageInner = ({
                   ) : (
 
                     localReviews.map((rev) => (
-                      <div 
-                        key={rev.id} 
+                      <div
+                        key={rev.id}
                         style={{
                           border: '1px solid #e2ddd5',
                           padding: '1.6rem',
@@ -1101,15 +1105,15 @@ const ProductDetailPageInner = ({
 
           <div className="pdp-related-grid">
             {relatedProducts.map((rp) => (
-              <article 
+              <article
                 key={rp.id}
                 onClick={() => onSelectProduct(rp)}
                 className="pdp-related-card"
               >
                 <div className="pdp-related-img-wrap">
-                  <img 
-                    src={rp.image} 
-                    alt={rp.name} 
+                  <img
+                    src={rp.image}
+                    alt={rp.name}
                     loading="eager"
                     decoding="async"
                     className="pdp-related-img"
@@ -1178,7 +1182,7 @@ const ProductDetailPageInner = ({
 
       {/* Full-Screen Client Photo Lightbox Modal */}
       {activePhotoModal && (
-        <div 
+        <div
           onClick={() => setActivePhotoModal(null)}
           style={{
             position: 'fixed',
@@ -1192,7 +1196,7 @@ const ProductDetailPageInner = ({
             padding: '1.5rem'
           }}
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             style={{
               position: 'relative',
@@ -1228,15 +1232,15 @@ const ProductDetailPageInner = ({
               <X size={18} />
             </button>
 
-            <img 
-              src={activePhotoModal} 
-              alt="Client Garment Review High-Resolution" 
-              style={{ 
-                maxWidth: '100%', 
-                maxHeight: '85vh', 
+            <img
+              src={activePhotoModal}
+              alt="Client Garment Review High-Resolution"
+              style={{
+                maxWidth: '100%',
+                maxHeight: '85vh',
                 objectFit: 'contain',
-                display: 'block' 
-              }} 
+                display: 'block'
+              }}
             />
 
             <div style={{
