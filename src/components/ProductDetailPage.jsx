@@ -705,6 +705,25 @@ const ProductDetailPageInner = ({
                   );
                 })}
               </div>
+
+              <div
+                role="note"
+                style={{
+                  marginTop: '0.9rem',
+                  padding: '0.7rem 0.9rem',
+                  backgroundColor: 'rgba(143, 111, 50, 0.08)',
+                  borderLeft: '3px solid #8f6f32',
+                  borderRadius: '2px'
+                }}
+              >
+                <div style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#8f6f32', marginBottom: '0.35rem' }}>
+                  A Few Things to Note
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.78rem', lineHeight: 1.6, color: '#121316', fontWeight: 600 }}>
+                  <li>Actual colours may slightly vary from the images.</li>
+                  <li>Please check the size chart before ordering.</li>
+                </ul>
+              </div>
             </div>
 
             {/* Quantity and Add to Bag with Stock Enforcement */}
