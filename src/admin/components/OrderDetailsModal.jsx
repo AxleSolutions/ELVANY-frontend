@@ -406,11 +406,11 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
             </div>
 
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '260px' }}>
+              <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                 <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-light-secondary)', marginBottom: '0.4rem', letterSpacing: '0.06em' }}>
                   CITYPAK WAYBILL / TRACKING NUMBER
                 </label>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                   <input
                     type="text"
                     value={trackingInput}
@@ -418,7 +418,9 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                     placeholder="e.g. CPK1088294 or 12345"
                     className="admin-input"
                     style={{
-                      flex: 1,
+                      flex: '1 1 160px',
+                      minWidth: 0,
+                      width: '100%',
                       fontFamily: 'monospace',
                       letterSpacing: '0.06em',
                       fontWeight: 600,

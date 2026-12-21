@@ -576,7 +576,6 @@ const ProductDetailPageInner = ({
                 </span>
               )}
 
-              <span className="pdp-vat-tag">INCL. TAXES</span>
             </div>
 
             {/* Koko BNPL 3-Instalment Teaser */}
