@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { Home, ArrowLeft, ShoppingBag, Check, Shield, RefreshCw, Truck, Star, ThumbsUp, Zap, Sparkles, Percent, Edit3, X, MessageSquare, ShieldCheck, Bell, Ruler, Camera, Maximize2 } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
 import { RestockRequestModal } from './RestockRequestModal';
 import { MobileStickyBuyBar } from './MobileStickyBuyBar';
 import { SizeChartModal } from './SizeChartModal';
@@ -203,7 +202,7 @@ class ProductDetailErrorBoundary extends React.Component {
 }
 
 const ProductDetailPageInner = ({
-  products = PRODUCTS,
+  products = [],
   product: propProduct,
   offers = [],
   allReviewsMap = {},
@@ -226,7 +225,7 @@ const ProductDetailPageInner = ({
       (p.title && String(p.title).trim().toLowerCase() === decodedId) ||
       (p.name && String(p.name).trim().toLowerCase() === decodedId)
     );
-  }) || products[0] || PRODUCTS[0] || {};
+  }) || products[0] || {};
 
   // Check if this product has an active, unexpired promotional offer with units remaining
   const activeOffer = (offers || []).find(o =>
@@ -357,7 +356,7 @@ const ProductDetailPageInner = ({
 
   // Multidimensional Intelligent Atelier Recommendation Algorithm
   const relatedProducts = useMemo(() => {
-    const pool = Array.isArray(products) && products.length > 0 ? products : PRODUCTS;
+    const pool = Array.isArray(products) ? products : [];
     return getCuratedRecommendations(product, pool);
   }, [product?.id, product?.category, product?.fabricProvenance, product?.name, product?.color, products]);
 

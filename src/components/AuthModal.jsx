@@ -545,23 +545,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
       return;
     }
 
-    // Update credentials in local storage
-    let patronName = cleanEmail.split('@')[0];
-    try {
-      const credentialsStore = JSON.parse(localStorage.getItem('elvany_local_credentials') || '{}');
-      if (credentialsStore[cleanEmail]?.name) {
-        patronName = credentialsStore[cleanEmail].name;
-      }
-      credentialsStore[cleanEmail] = {
-        name: patronName,
-        password: newPassword,
-        provider: 'email',
-        updatedAt: Date.now()
-      };
-      localStorage.setItem('elvany_local_credentials', JSON.stringify(credentialsStore));
-    } catch (err) {
-      console.warn('Local credential save error:', err);
-    }
+    const patronName = cleanEmail.split('@')[0];
 
     // Try Supabase Auth password update if active session exists
     if (isSupabaseConfigured && supabase) {
@@ -696,18 +680,6 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
           const resolvedName = data?.user?.user_metadata?.full_name || name || email.split('@')[0];
           const resolvedEmail = data?.user?.email || email;
 
-          // Save credentials store for instant client login
-          try {
-            const credentialsStore = JSON.parse(localStorage.getItem('elvany_local_credentials') || '{}');
-            credentialsStore[resolvedEmail.toLowerCase().trim()] = {
-              name: resolvedName,
-              password,
-              provider: 'email',
-              updatedAt: Date.now()
-            };
-            localStorage.setItem('elvany_local_credentials', JSON.stringify(credentialsStore));
-          } catch {}
-
           setClientDisplayName(resolvedName);
           setIsLoading(false);
           setSubmitted(true);
@@ -794,33 +766,6 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
                 </button>
               </span>
             );
-            return;
-          }
-
-          // 2. Check local credentials store (for unlinked/registered accounts)
-          let localMatch = null;
-          try {
-            const credentialsStore = JSON.parse(localStorage.getItem('elvany_local_credentials') || '{}');
-            localMatch = credentialsStore[email.toLowerCase().trim()];
-          } catch {}
-
-          if (localMatch && localMatch.password === password) {
-            const resolvedName = localMatch.name || displayName;
-            setClientDisplayName(resolvedName);
-            setIsLoading(false);
-            setSubmitted(true);
-            setTimeout(() => {
-              if (onLoginSuccess) {
-                onLoginSuccess({
-                  name: resolvedName,
-                  email: email,
-                  phone: '',
-                  provider: 'email'
-                });
-              }
-              setSubmitted(false);
-              onClose();
-            }, 1200);
             return;
           }
 

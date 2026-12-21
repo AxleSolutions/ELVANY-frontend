@@ -79,9 +79,6 @@ export const PopupAdManager = ({
       if (onSavePopupAdSettings) {
         onSavePopupAdSettings(updated);
       }
-      try {
-        localStorage.setItem('elvany_popup_ad_settings', JSON.stringify(updated));
-      } catch {}
       window.dispatchEvent(new CustomEvent('elvany_popup_ad_updated', { detail: updated }));
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 2500);
@@ -123,9 +120,6 @@ export const PopupAdManager = ({
         onSavePopupAdSettings(updated);
       }
       sessionStorage.removeItem('elvany_popup_ad_dismissed');
-      try {
-        localStorage.setItem('elvany_popup_ad_settings', JSON.stringify(updated));
-      } catch {}
       window.dispatchEvent(new CustomEvent('elvany_popup_ad_updated', { detail: updated }));
 
       setUploadStatusMsg('✓ Visual Uploaded & Published to Atelier!');
@@ -147,9 +141,6 @@ export const PopupAdManager = ({
             onSavePopupAdSettings(updated);
           }
           sessionStorage.removeItem('elvany_popup_ad_dismissed');
-          try {
-            localStorage.setItem('elvany_popup_ad_settings', JSON.stringify(updated));
-          } catch {}
           window.dispatchEvent(new CustomEvent('elvany_popup_ad_updated', { detail: updated }));
           setUploadStatusMsg('✓ Visual applied & saved!');
         }

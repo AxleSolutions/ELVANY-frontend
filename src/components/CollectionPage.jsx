@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Home, Eye, ShoppingBag, Check, Ruler, Bell } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
 import { getAllCategories, slugifyCategory, formatCategoryKey, formatCategoryLabel } from '../services/categoryService';
 import { isOfferActive } from '../services/dbService';
 

@@ -252,9 +252,6 @@ export function reassignProductsCategory(products = [], oldCatId, targetCatId = 
     }
     return p;
   });
-  try {
-    localStorage.setItem('elvany_catalog_cache', JSON.stringify(updated));
-  } catch {}
   return updated;
 }
 

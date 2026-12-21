@@ -1,10 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { Home, ArrowLeft, Search, SlidersHorizontal, Eye, ShoppingBag, Check, X } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
 import { getAllCategories, slugifyCategory, formatCategoryKey } from '../services/categoryService';
 
 export const SearchPage = ({
-  products = PRODUCTS,
+  products = [],
   initialQuery = '',
   onBackToHome,
   onSelectProduct,

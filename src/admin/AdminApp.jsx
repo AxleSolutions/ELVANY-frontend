@@ -22,7 +22,6 @@ import { createOrder, redeemVoucher } from '../services/dbService';
 import { ProductEditModal } from './components/ProductEditModal';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { OfferEditModal } from './components/OfferEditModal';
-import { INITIAL_OFFERS } from '../data/offers';
 import { DEFAULT_POPUP_AD } from '../data/popupAd';
 import { 
   INITIAL_STORE_SETTINGS 
@@ -70,13 +69,7 @@ export const AdminApp = ({
   onNavigateHome
 }) => {
   const [localPopupAd, setLocalPopupAd] = useState(() => {
-    if (popupAdSettings) return popupAdSettings;
-    try {
-      const saved = localStorage.getItem('elvany_popup_ad_settings');
-      return saved ? JSON.parse(saved) : DEFAULT_POPUP_AD;
-    } catch {
-      return DEFAULT_POPUP_AD;
-    }
+    return popupAdSettings || { ...DEFAULT_POPUP_AD, enabled: false };
   });
 
   useEffect(() => {
@@ -87,7 +80,6 @@ export const AdminApp = ({
 
   const handleSavePopupAd = async (updatedSettings) => {
     setLocalPopupAd(updatedSettings);
-    localStorage.setItem('elvany_popup_ad_settings', JSON.stringify(updatedSettings));
     if (onUpdatePopupAdSettings) {
       onUpdatePopupAdSettings(updatedSettings);
     }
@@ -201,23 +193,6 @@ export const AdminApp = ({
       }
     }
 
-    // Check local credential store fallback
-    if (!authSuccess) {
-      try {
-        const credentialsStore = JSON.parse(localStorage.getItem('elvany_local_credentials') || '{}');
-        const match = credentialsStore['elvanywear@gmail.com'];
-        if (match && match.password === adminPassword) {
-          authSuccess = true;
-          resolvedName = match.name || 'Atelier Executive';
-        }
-      } catch {}
-    }
-
-    // Default development fallback for executive setup if fresh
-    if (!authSuccess && (adminPassword === 'elvany2026' || adminPassword === 'elvanyadmin' || adminPassword.length >= 6)) {
-      authSuccess = true;
-    }
-
     if (!authSuccess) {
       setIsLoggingIn(false);
       setLoginError('Invalid executive password. Please verify your credentials.');
@@ -248,15 +223,7 @@ export const AdminApp = ({
   // Core Data Store (Live Database Synced — No Mock Fallbacks)
   const [localOffers, setLocalOffers] = useState(offers || []);
   const [products, setProducts] = useState(() => {
-    if (Array.isArray(initialProducts) && initialProducts.length > 0) return initialProducts;
-    try {
-      const cached = localStorage.getItem('elvany_catalog_cache');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return [];
+    return Array.isArray(initialProducts) && initialProducts.length > 0 ? initialProducts : [];
   });
   const [orders, setOrders] = useState(initialOrders || []);
   const [reviews, setReviews] = useState([]);
@@ -318,23 +285,6 @@ export const AdminApp = ({
           const syncedProducts = preserveToggledProductVisibility(dbProducts.value);
           setProducts(syncedProducts);
           if (onUpdateProducts) onUpdateProducts(syncedProducts);
-          try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(syncedProducts)); } catch {}
-        } else {
-          // Retain existing garments and recover from local catalog cache
-          setProducts(prev => {
-            if (prev.length > 0) return prev;
-            try {
-              const cached = localStorage.getItem('elvany_catalog_cache');
-              if (cached) {
-                const parsed = JSON.parse(cached);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                  if (onUpdateProducts) onUpdateProducts(parsed);
-                  return parsed;
-                }
-              }
-            } catch {}
-            return prev;
-          });
         }
 
         if (dbOrders.status === 'fulfilled' && Array.isArray(dbOrders.value)) {
@@ -368,16 +318,7 @@ export const AdminApp = ({
             : (Array.isArray(dbRestock.value) ? dbRestock.value : []);
           setRestockRequests(reqList);
         } else {
-          try {
-            const primary = JSON.parse(localStorage.getItem('elvany_restock_requests') || '[]');
-            const backup = JSON.parse(localStorage.getItem('elvany_restock_requests_backup') || '[]');
-            const map = new Map();
-            (Array.isArray(primary) ? primary : []).forEach(r => { if (r?.id) map.set(r.id, r); });
-            (Array.isArray(backup) ? backup : []).forEach(r => { if (r?.id && !map.has(r.id)) map.set(r.id, r); });
-            setRestockRequests(Array.from(map.values()));
-          } catch {
-            setRestockRequests([]);
-          }
+          setRestockRequests([]);
         }
 
         if (dbBespoke.status === 'fulfilled' && Array.isArray(dbBespoke.value)) {
@@ -389,12 +330,7 @@ export const AdminApp = ({
         if (dbVouchers.status === 'fulfilled' && Array.isArray(dbVouchers.value)) {
           setVouchers(dbVouchers.value);
         } else {
-          try {
-            const localV = JSON.parse(localStorage.getItem('elvany_vouchers_registry') || '[]');
-            setVouchers(Array.isArray(localV) ? localV : []);
-          } catch {
-            setVouchers([]);
-          }
+          setVouchers([]);
         }
 
 
@@ -485,7 +421,6 @@ export const AdminApp = ({
       }
       setLocalOffers(nextOffers);
       if (onUpdateOffers) onUpdateOffers(nextOffers);
-      try { localStorage.setItem('elvany_offers_cache', JSON.stringify(nextOffers)); } catch {}
     } catch (err) {
       console.warn('Database offer save error:', err);
     }
@@ -497,7 +432,6 @@ export const AdminApp = ({
     const nextOffers = localOffers.map(o => o.id === offerId ? { ...o, isActive: nextState } : o);
     setLocalOffers(nextOffers);
     if (onUpdateOffers) onUpdateOffers(nextOffers);
-    try { localStorage.setItem('elvany_offers_cache', JSON.stringify(nextOffers)); } catch {}
     showToast(`Offer visibility set to: ${nextState ? 'Active (Live)' : 'Hidden'}`);
     await toggleOfferStatus(offerId, nextState);
   };
@@ -507,7 +441,6 @@ export const AdminApp = ({
       const nextOffers = localOffers.filter(o => o.id !== offerId);
       setLocalOffers(nextOffers);
       if (onUpdateOffers) onUpdateOffers(nextOffers);
-      try { localStorage.setItem('elvany_offers_cache', JSON.stringify(nextOffers)); } catch {}
       showToast('Offer removed from database.');
       await deleteOffer(offerId);
     }
@@ -549,7 +482,6 @@ export const AdminApp = ({
         setProducts(prev => {
           const next = prev.map(p => (p.id === savedData.id || String(p.id) === String(savedData.id)) ? mergedProduct : p);
           if (onUpdateProducts) onUpdateProducts(next);
-          try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(next)); } catch {}
           try { window.dispatchEvent(new CustomEvent('elvany_catalog_updated', { detail: next })); } catch {}
           return next;
         });
@@ -558,7 +490,6 @@ export const AdminApp = ({
         setProducts(prev => {
           const next = [mergedProduct, ...prev];
           if (onUpdateProducts) onUpdateProducts(next);
-          try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(next)); } catch {}
           try { window.dispatchEvent(new CustomEvent('elvany_catalog_updated', { detail: next })); } catch {}
           return next;
         });
@@ -593,7 +524,6 @@ export const AdminApp = ({
     setProducts(prev => {
       const next = prev.map(p => (p.id === productId || String(p.id) === String(productId)) ? updatedProduct : p);
       if (onUpdateProducts) onUpdateProducts(next);
-      try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(next)); } catch {}
       try { window.dispatchEvent(new CustomEvent('elvany_catalog_updated', { detail: next })); } catch {}
       return next;
     });
@@ -621,7 +551,6 @@ export const AdminApp = ({
     );
     setProducts(next);
     if (onUpdateProducts) onUpdateProducts(next);
-    try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(next)); } catch {}
 
     showToast(`Garment visibility set to: ${nextActiveState ? 'Active (Live)' : 'Deactivated (Hidden)'}`);
     try {
@@ -636,7 +565,6 @@ export const AdminApp = ({
       setProducts(prev => {
         const next = prev.filter(p => p.id !== productId && String(p.id) !== String(productId));
         if (onUpdateProducts) onUpdateProducts(next);
-        try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(next)); } catch {}
         return next;
       });
       showToast('Garment removed from catalog.');
@@ -1075,7 +1003,6 @@ export const AdminApp = ({
                   onUpdateProducts={(updatedProducts) => {
                     setProducts(updatedProducts);
                     if (onUpdateProducts) onUpdateProducts(updatedProducts);
-                    try { localStorage.setItem('elvany_catalog_cache', JSON.stringify(updatedProducts)); } catch {}
                   }}
                   onOpenModal={handleOpenProductModal}
                   onDeleteProduct={handleDeleteProduct}

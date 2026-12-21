@@ -1,8 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { uploadPaymentSlipToCloudinary, uploadBespokeMockupToCloudinary } from '../lib/cloudinary';
-import { PRODUCTS } from '../data/products';
-import { INITIAL_ORDERS } from '../data/orders';
-import { INITIAL_OFFERS } from '../data/offers';
 import { DEFAULT_POPUP_AD } from '../data/popupAd';
 
 export const getApiUrl = () => {
@@ -268,66 +265,8 @@ export async function getProducts() {
     };
   };
 
-  const reconcileProducts = (remoteProducts) => {
-    let localCache = [];
-    try {
-      const raw = localStorage.getItem('elvany_catalog_cache');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) localCache = parsed;
-      }
-    } catch {}
-
-    if (!remoteProducts || remoteProducts.length === 0) {
-      if (localCache.length > 0) return localCache;
-      return PRODUCTS;
-    }
-
-    // Index remote products by string ID and slug
-    const remoteIdSet = new Set(remoteProducts.map(p => String(p.id)));
-    const remoteSlugSet = new Set(remoteProducts.map(p => String(p.slug || '')));
-
-    // Find local products that are not yet in the remote database (e.g. created locally with local_... or not yet synced)
-    const unsyncedLocalProducts = localCache.filter(lp => {
-      const hasId = lp.id && remoteIdSet.has(String(lp.id));
-      const hasSlug = lp.slug && remoteSlugSet.has(String(lp.slug));
-      return !hasId && !hasSlug;
-    });
-
-    // Merge remote products while preserving fresh database truth
-    const mergedRemote = remoteProducts.map(rp => {
-      const localMatch = localCache.find(lp => String(lp.id) === String(rp.id) || (lp.slug && lp.slug === rp.slug));
-      if (localMatch) {
-        // Only keep optimistic local inventory if modified in the current tab within the last 15 seconds
-        const isFreshLocalEdit = localMatch._editedAt && (Date.now() - localMatch._editedAt < 15000);
-        if (isFreshLocalEdit) {
-          return {
-            ...rp,
-            ...localMatch
-          };
-        }
-
-        // Remote database product represents the fresh server truth
-        return {
-          ...localMatch,
-          ...rp,
-          images: (rp.images && rp.images.length > 0) ? rp.images : localMatch.images,
-          inventory: rp.inventory,
-          totalStock: rp.totalStock,
-          status: rp.status,
-          isOutOfStock: rp.isOutOfStock,
-          inStock: rp.inStock
-        };
-      }
-      return rp;
-    });
-
-    const finalCatalog = [...unsyncedLocalProducts, ...mergedRemote];
-    try {
-      localStorage.setItem('elvany_catalog_cache', JSON.stringify(finalCatalog));
-    } catch {}
-    return finalCatalog;
-  };
+  // Live database is the single source of truth (no local catalog cache)
+  const reconcileProducts = (remoteProducts) => Array.isArray(remoteProducts) ? remoteProducts : [];
 
   // 1. Try Backend API
   try {
@@ -406,12 +345,7 @@ export async function getNewsletterSubscribers() {
     }
   }
 
-  // 3. Local storage fallback
-  try {
-    return JSON.parse(localStorage.getItem('elvany_newsletter_subscribers') || '[]');
-  } catch {
-    return [];
-  }
+  return [];
 }
 
 
@@ -762,15 +696,7 @@ function resolvePaymentMethod(o) {
 function resolveItemSku(item, matched) {
   if (item?.sku) return item.sku;
   if (matched?.sku) return matched.sku;
-  try {
-    const raw = localStorage.getItem('elvany_catalog_cache');
-    const catalog = raw ? JSON.parse(raw) : [];
-    const productId = String(item?.product_id || item?.productId || '');
-    const product = Array.isArray(catalog) ? catalog.find(p => String(p.id) === productId) : null;
-    return product?.sku || null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export async function getOrders() {
@@ -1426,7 +1352,6 @@ export async function updateProductStock(productId, inventoryMap) {
  * =========================================================================
  */
 
-const OFFER_ALLOCATION_STORAGE_KEY = 'elvany_offers_allocation_data';
 
 export function parseBadgeAllocation(rawBadge) {
   if (!rawBadge || typeof rawBadge !== 'string') {
@@ -1461,30 +1386,12 @@ export function formatBadgeWithAllocation(cleanBadge, soldUnits, remainingUnits,
   return `${base}${tag}`;
 }
 
+// Offer allocations come from the live database only (no local overlay).
 export function getStoredOfferAllocations() {
-  try {
-    const raw = localStorage.getItem(OFFER_ALLOCATION_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') return parsed;
-    }
-  } catch {}
   return {};
 }
 
-export function saveStoredOfferAllocation(idOrCode, allocationData) {
-  if (!idOrCode) return;
-  try {
-    const all = getStoredOfferAllocations();
-    const key = String(idOrCode);
-    all[key] = {
-      ...(all[key] || {}),
-      ...allocationData,
-      updatedAt: Date.now()
-    };
-    localStorage.setItem(OFFER_ALLOCATION_STORAGE_KEY, JSON.stringify(all));
-  } catch {}
-}
+export function saveStoredOfferAllocation() {}
 
 /**
  * Centrally validates if an offer is currently live, active, non-expired, and has stock
@@ -1602,24 +1509,6 @@ function mapPromotionToOffer(p, productsMap = {}) {
 
 
 export async function getOffers() {
-  // Pull Google Cloud offer allocations if available (24/7 cross-device stock sync)
-  try {
-    const googleUrl = getGoogleAppsScriptUrl();
-    if (googleUrl) {
-      const gRes = await fetch(`${googleUrl}?action=get_offer_allocations`, { signal: AbortSignal.timeout(3000) });
-      if (gRes.ok) {
-        const gJson = await gRes.json();
-        if (gJson.allocations && typeof gJson.allocations === 'object') {
-          const stored = getStoredOfferAllocations();
-          Object.entries(gJson.allocations).forEach(([k, val]) => {
-            stored[k] = { ...(stored[k] || {}), ...val };
-          });
-          localStorage.setItem(OFFER_ALLOCATION_STORAGE_KEY, JSON.stringify(stored));
-        }
-      }
-    }
-  } catch (gErr) {}
-
   // 1. Try Supabase Client
   if (isSupabaseConfigured && supabase) {
     try {
@@ -1765,24 +1654,7 @@ export async function saveOffer(offerData) {
     saveStoredOfferAllocation(offerData.code, { totalAllocation, remainingUnits, soldUnits });
   }
 
-  // Helper to sync product offer status in local cache
-  const syncProductOfferFlagInCache = (prodId, hasActive) => {
-    try {
-      const raw = localStorage.getItem('elvany_catalog_cache');
-      if (raw) {
-        const cat = JSON.parse(raw);
-        if (Array.isArray(cat)) {
-          const updated = cat.map(p => {
-            if (String(p.id) === String(prodId) || String(p.slug) === String(prodId)) {
-              return { ...p, isOfferApplied: hasActive, is_offer_applied: hasActive };
-            }
-            return p;
-          });
-          localStorage.setItem('elvany_catalog_cache', JSON.stringify(updated));
-        }
-      }
-    } catch {}
-  };
+  const syncProductOfferFlagInCache = () => {};
 
   let finalSaved = {
     ...offerData,
@@ -1820,16 +1692,6 @@ export async function saveOffer(offerData) {
             syncProductOfferFlagInCache(offerData.productId, isCurrentlyActive);
           }
 
-          try {
-            const rawOffers = localStorage.getItem('elvany_offers_cache');
-            if (rawOffers) {
-              const parsed = JSON.parse(rawOffers);
-              if (Array.isArray(parsed)) {
-                parsed.unshift(finalSaved);
-                localStorage.setItem('elvany_offers_cache', JSON.stringify(parsed));
-              }
-            }
-          } catch {}
 
           return finalSaved;
         }
@@ -1859,21 +1721,6 @@ export async function saveOffer(offerData) {
             syncProductOfferFlagInCache(offerData.productId, isCurrentlyActive);
           }
 
-          try {
-            const rawOffers = localStorage.getItem('elvany_offers_cache');
-            if (rawOffers) {
-              const parsed = JSON.parse(rawOffers);
-              if (Array.isArray(parsed)) {
-                const idx = parsed.findIndex(o => String(o.id) === String(finalSaved.id) || String(o.code) === String(finalSaved.code));
-                if (idx >= 0) {
-                  parsed[idx] = { ...parsed[idx], ...finalSaved };
-                } else {
-                  parsed.unshift(finalSaved);
-                }
-                localStorage.setItem('elvany_offers_cache', JSON.stringify(parsed));
-              }
-            }
-          } catch {}
 
           return finalSaved;
         }
@@ -1905,21 +1752,6 @@ export async function saveOffer(offerData) {
     syncProductOfferFlagInCache(offerData.productId, isCurrentlyActive);
   }
 
-  try {
-    const rawOffers = localStorage.getItem('elvany_offers_cache');
-    if (rawOffers) {
-      const parsed = JSON.parse(rawOffers);
-      if (Array.isArray(parsed)) {
-        const idx = parsed.findIndex(o => String(o.id) === String(finalSaved.id));
-        if (idx >= 0) {
-          parsed[idx] = { ...parsed[idx], ...finalSaved };
-        } else {
-          parsed.unshift(finalSaved);
-        }
-        localStorage.setItem('elvany_offers_cache', JSON.stringify(parsed));
-      }
-    }
-  } catch {}
 
   return finalSaved;
 }
@@ -2070,18 +1902,7 @@ export async function recordOfferPurchases(purchasedItems = []) {
     }
   }
 
-  // 5. Update the cached offers in localStorage
   if (updatedOffers.length > 0) {
-    try {
-      const raw = localStorage.getItem('elvany_offers_cache');
-      let cached = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(cached)) {
-        updatedOffers.forEach(uo => {
-          cached = cached.map(o => (o.id === uo.id || o.code === uo.code) ? { ...o, ...uo } : o);
-        });
-        localStorage.setItem('elvany_offers_cache', JSON.stringify(cached));
-      }
-    } catch {}
 
     // 6. Broadcast real-time update event so UI re-renders claimed % and sold numbers immediately
     try {
@@ -2094,16 +1915,18 @@ export async function recordOfferPurchases(purchasedItems = []) {
   return updatedOffers;
 }
 
-export async function toggleOfferStatus(offerId, nextActiveState) {
-  let targetProductId = null;
+async function lookupOfferProductId(offerId) {
+  if (!(isSupabaseConfigured && supabase)) return null;
   try {
-    const rawOffers = localStorage.getItem('elvany_offers_cache');
-    if (rawOffers) {
-      const parsed = JSON.parse(rawOffers);
-      const found = (parsed || []).find(o => o.id === offerId);
-      if (found && found.productId) targetProductId = found.productId;
-    }
-  } catch {}
+    const { data } = await supabase.from('promotions').select('applied_product_ids').eq('id', offerId).maybeSingle();
+    return Array.isArray(data?.applied_product_ids) && data.applied_product_ids.length > 0 ? data.applied_product_ids[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function toggleOfferStatus(offerId, nextActiveState) {
+  const targetProductId = await lookupOfferProductId(offerId);
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -2120,18 +1943,6 @@ export async function toggleOfferStatus(offerId, nextActiveState) {
     }
   }
 
-  if (targetProductId && !nextActiveState) {
-    try {
-      const raw = localStorage.getItem('elvany_catalog_cache');
-      if (raw) {
-        const cat = JSON.parse(raw);
-        if (Array.isArray(cat)) {
-          const updated = cat.map(p => String(p.id) === String(targetProductId) ? { ...p, isOfferApplied: false, is_offer_applied: false } : p);
-          localStorage.setItem('elvany_catalog_cache', JSON.stringify(updated));
-        }
-      }
-    } catch {}
-  }
 
   // Also sync to backend API
   try {
@@ -2147,15 +1958,7 @@ export async function toggleOfferStatus(offerId, nextActiveState) {
 }
 
 export async function deleteOffer(offerId) {
-  let targetProductId = null;
-  try {
-    const rawOffers = localStorage.getItem('elvany_offers_cache');
-    if (rawOffers) {
-      const parsed = JSON.parse(rawOffers);
-      const found = (parsed || []).find(o => o.id === offerId);
-      if (found && found.productId) targetProductId = found.productId;
-    }
-  } catch {}
+  const targetProductId = await lookupOfferProductId(offerId);
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -2168,18 +1971,6 @@ export async function deleteOffer(offerId) {
     }
   }
 
-  if (targetProductId) {
-    try {
-      const raw = localStorage.getItem('elvany_catalog_cache');
-      if (raw) {
-        const cat = JSON.parse(raw);
-        if (Array.isArray(cat)) {
-          const updated = cat.map(p => String(p.id) === String(targetProductId) ? { ...p, isOfferApplied: false, is_offer_applied: false } : p);
-          localStorage.setItem('elvany_catalog_cache', JSON.stringify(updated));
-        }
-      }
-    } catch {}
-  }
 
   // Also sync to backend API
   try {
@@ -2201,34 +1992,7 @@ export async function deleteOffer(offerId) {
  * This ensures that revisiting an order review link immediately identifies
  * which items have already been evaluated, blocking duplicate submissions.
  */
-export function recordReviewInLocalRegistry(review) {
-  if (!review) return;
-  try {
-    const raw = localStorage.getItem('elvany_reviews_registry');
-    const registry = raw ? JSON.parse(raw) : {};
-    const cleanOrder = (review.orderId || review.order_id || review.orderCode || '').toUpperCase().trim();
-    const cleanProd = (review.productId || review.product_id || '').toLowerCase().trim();
-    const cleanTitle = (review.productTitle || review.title || '').toLowerCase().trim();
-
-    if (cleanOrder) {
-      if (cleanProd) {
-        registry[`${cleanOrder}_${cleanProd}`] = review;
-      }
-      if (cleanTitle) {
-        registry[`${cleanOrder}_${cleanTitle}`] = review;
-      }
-      if (!Array.isArray(registry[cleanOrder])) {
-        registry[cleanOrder] = [];
-      }
-      if (!registry[cleanOrder].some((r) => r.id === review.id || (cleanProd && (r.productId === cleanProd || r.product_id === cleanProd)))) {
-        registry[cleanOrder].push(review);
-      }
-    }
-    localStorage.setItem('elvany_reviews_registry', JSON.stringify(registry));
-  } catch (err) {
-    console.warn('Local review registry notice:', err);
-  }
-}
+export function recordReviewInLocalRegistry() {}
 
 export async function getReviews() {
   // 1. Try Backend API
@@ -2614,11 +2378,6 @@ export async function saveDatabaseCart(email, cart) {
  */
 export async function getPopupAdSettings() {
   const apiUrl = getApiUrl();
-  let localSetting = null;
-  try {
-    const saved = localStorage.getItem('elvany_popup_ad_settings');
-    if (saved) localSetting = JSON.parse(saved);
-  } catch {}
 
   // 1. Try Backend API (which checks Supabase promotions & local JSON)
   try {
@@ -2626,13 +2385,7 @@ export async function getPopupAdSettings() {
     if (res.ok) {
       const body = await res.json();
       if (body.data) {
-        const finalData = (localSetting && localSetting.enabled === false && body.data.enabled !== false)
-          ? { ...body.data, enabled: false }
-          : body.data;
-        try {
-          localStorage.setItem('elvany_popup_ad_settings', JSON.stringify(finalData));
-        } catch {}
-        return finalData;
+        return body.data;
       }
     }
   } catch (apiErr) {
@@ -2653,22 +2406,17 @@ export async function getPopupAdSettings() {
           ? data.applied_product_ids[0]
           : '/collection';
 
-        const isEnabled = localSetting && typeof localSetting.enabled === 'boolean'
-          ? localSetting.enabled
-          : (data.is_active !== false);
+        const isEnabled = data.is_active !== false;
 
         const parsed = {
           enabled: isEnabled,
-          imageUrl: data.badge_label || localSetting?.imageUrl || '/images/editorial_brutalist.webp',
+          imageUrl: data.badge_label || '/images/editorial_brutalist.webp',
           targetUrl: targetUrl || '/collection',
           altText: data.title || 'ELVANY Seasonal Advertisement',
           showOncePerSession: true,
           updatedAt: data.created_at || new Date().toISOString()
         };
 
-        try {
-          localStorage.setItem('elvany_popup_ad_settings', JSON.stringify(parsed));
-        } catch {}
         return parsed;
       }
     } catch (sbErr) {
@@ -2676,10 +2424,8 @@ export async function getPopupAdSettings() {
     }
   }
 
-  // 3. LocalStorage Fallback
-  if (localSetting) return localSetting;
-
-  return DEFAULT_POPUP_AD;
+  // No stored campaign: keep the popup hidden
+  return { ...DEFAULT_POPUP_AD, enabled: false };
 }
 
 /**
@@ -2695,11 +2441,6 @@ export async function savePopupAdSettings(settings) {
     showOncePerSession: settings.showOncePerSession !== false,
     updatedAt: new Date().toISOString()
   };
-
-  // Always sync local storage immediately for real-time frontend reactivity
-  try {
-    localStorage.setItem('elvany_popup_ad_settings', JSON.stringify(cleanSettings));
-  } catch {}
 
   // 1. Save to Backend API
   try {
@@ -2810,29 +2551,6 @@ export async function uploadPopupAdImage(file) {
    RESTOCK / GARMENT RE-ISSUE DEMAND REQUESTS
    ========================================================================= */
 
-const LOCAL_RESTOCK_KEY = 'elvany_restock_requests';
-const BACKUP_RESTOCK_KEY = 'elvany_restock_requests_backup';
-
-function getStoredLocalRestockRequests() {
-  try {
-    const primary = JSON.parse(localStorage.getItem(LOCAL_RESTOCK_KEY) || '[]');
-    const backup = JSON.parse(localStorage.getItem(BACKUP_RESTOCK_KEY) || '[]');
-    const map = new Map();
-    (Array.isArray(primary) ? primary : []).forEach(r => { if (r?.id) map.set(r.id, r); });
-    (Array.isArray(backup) ? backup : []).forEach(r => { if (r?.id && !map.has(r.id)) map.set(r.id, r); });
-    return Array.from(map.values());
-  } catch {
-    return [];
-  }
-}
-
-function persistLocalRestockRequests(list) {
-  try {
-    const json = JSON.stringify(list);
-    localStorage.setItem(LOCAL_RESTOCK_KEY, json);
-    localStorage.setItem(BACKUP_RESTOCK_KEY, json);
-  } catch {}
-}
 
 /**
  * Submit a new restock / re-issue request
@@ -2854,11 +2572,6 @@ export async function createRestockRequest(payload) {
     status: 'Pending Atelier Review',
     createdAt: new Date().toISOString()
   };
-
-  // 1. Persist locally first & broadcast live event
-  const existing = getStoredLocalRestockRequests();
-  const updated = [normalizedReq, ...existing.filter(r => r.id !== normalizedReq.id)];
-  persistLocalRestockRequests(updated);
 
   try {
     window.dispatchEvent(new CustomEvent('elvany_restock_requested', { detail: normalizedReq }));
@@ -2889,9 +2602,7 @@ export async function createRestockRequest(payload) {
  */
 export async function getRestockRequests() {
   const apiUrl = getApiUrl();
-  const localList = getStoredLocalRestockRequests();
   const map = new Map();
-  localList.forEach(r => { if (r?.id) map.set(r.id, r); });
 
   // 1. Fetch from Backend API (centralized backend storage, no 404/400 browser errors)
   try {
@@ -2907,7 +2618,6 @@ export async function getRestockRequests() {
   }
 
   const merged = Array.from(map.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  persistLocalRestockRequests(merged);
 
   return {
     requests: merged,
@@ -2920,11 +2630,6 @@ export async function getRestockRequests() {
  */
 export async function updateRestockRequestStatus(id, status) {
   const apiUrl = getApiUrl();
-
-  // 1. LocalStorage update
-  const existing = getStoredLocalRestockRequests();
-  const updated = existing.map(r => r.id === id ? { ...r, status } : r);
-  persistLocalRestockRequests(updated);
 
   // 2. Backend API
   try {
@@ -2950,11 +2655,6 @@ export async function updateRestockRequestStatus(id, status) {
 export async function deleteRestockRequest(id) {
   const apiUrl = getApiUrl();
 
-  // 1. LocalStorage update
-  const existing = getStoredLocalRestockRequests();
-  const updated = existing.filter(r => r.id !== id);
-  persistLocalRestockRequests(updated);
-
   // 2. Backend API
   try {
     await fetch(`${apiUrl}/restock-requests/${id}`, { method: 'DELETE' });
@@ -2968,7 +2668,6 @@ export async function deleteRestockRequest(id) {
 // =========================================================================
 // BESPOKE ATELIER CUSTOM T-SHIRT STUDIO SERVICE
 // =========================================================================
-const LOCAL_BESPOKE_KEY = 'elvany_bespoke_designs_v1';
 
 /**
  * Register / Save a custom bespoke T-shirt design
@@ -3006,20 +2705,7 @@ export async function saveBespokeDesign(designData) {
     createdAt: timestamp
   };
 
-  // 1. Save to LocalStorage safely (keep max 8 recent to prevent quota exhaustion)
-  try {
-    const existing = JSON.parse(localStorage.getItem(LOCAL_BESPOKE_KEY) || '[]');
-    const updated = [localPayload, ...existing.filter(d => d.designCode !== localPayload.designCode)].slice(0, 8);
-    localStorage.setItem(LOCAL_BESPOKE_KEY, JSON.stringify(updated));
-  } catch (err) {
-    console.warn('LocalStorage saveBespokeDesign notice:', err);
-    try {
-      const slimPayload = { ...localPayload, views: null, artworks: {} };
-      localStorage.setItem(LOCAL_BESPOKE_KEY, JSON.stringify([slimPayload]));
-    } catch {}
-  }
-
-  // 2. Persist to Backend API / Supabase
+  // Persist to Backend API / Supabase
   try {
     const res = await fetch(`${apiUrl}/bespoke`, {
       method: 'POST',
@@ -3030,12 +2716,6 @@ export async function saveBespokeDesign(designData) {
     if (res.ok) {
       const json = await res.json();
       if (json.data) {
-        // Update local with database ID
-        try {
-          const existing = JSON.parse(localStorage.getItem(LOCAL_BESPOKE_KEY) || '[]');
-          const merged = existing.map(d => d.designCode === localPayload.designCode ? json.data : d);
-          localStorage.setItem(LOCAL_BESPOKE_KEY, JSON.stringify(merged));
-        } catch {}
         return json.data;
       }
     }
@@ -3050,15 +2730,6 @@ export async function saveBespokeDesign(designData) {
 export async function getBespokeDesigns() {
   const apiUrl = getApiUrl();
   const map = new Map();
-
-  // 1. Seed from local storage
-  try {
-    const localList = JSON.parse(localStorage.getItem(LOCAL_BESPOKE_KEY) || '[]');
-    localList.forEach(d => {
-      const code = d.designCode || d.design_code || d.id;
-      if (code) map.set(code, d);
-    });
-  } catch {}
 
   // 2. Fetch from Backend API (reads database, orders, and local file storage)
   try {
@@ -3153,16 +2824,7 @@ export async function getBespokeDesignById(idOrCode) {
 export async function updateBespokeDesign(idOrCode, updateFields = {}) {
   const apiUrl = getApiUrl();
 
-  // 1. Update local storage
-  try {
-    const localList = JSON.parse(localStorage.getItem(LOCAL_BESPOKE_KEY) || '[]');
-    const updated = localList.map(d => (d.id === idOrCode || d.designCode === idOrCode) ? { ...d, ...updateFields, updatedAt: new Date().toISOString() } : d);
-    localStorage.setItem(LOCAL_BESPOKE_KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.warn('Local bespoke update notice:', e);
-  }
-
-  // 2. Update Backend API
+  // Update Backend API
   try {
     const res = await fetch(`${apiUrl}/bespoke/${idOrCode}`, {
       method: 'PATCH',
@@ -3187,7 +2849,6 @@ export async function updateBespokeDesign(idOrCode, updateFields = {}) {
  * Provides single-use, secure, database-persisted promotional voucher codes
  * that can be generated in Admin and redeemed on Checkout.
  */
-export const LOCAL_VOUCHERS_KEY = 'elvany_vouchers_registry';
 
 /**
  * Normalizes voucher codes for foolproof matching across any device or format.
@@ -3209,30 +2870,7 @@ export const getGoogleAppsScriptUrl = () => {
  * Fetch all registered vouchers (Backend API + Google Cloud + Supabase + Local Cache)
  */
 export async function getVouchers() {
-  let localVouchers = [];
-  try {
-    const raw = localStorage.getItem(LOCAL_VOUCHERS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        // Strip any mock/sample codes
-        localVouchers = parsed.filter(v => 
-          v?.code && 
-          !v.code.toLowerCase().includes('sample') && 
-          !v.code.toLowerCase().includes('test') &&
-          !v.code.toLowerCase().includes('mock')
-        );
-      }
-    }
-  } catch {}
-
   const mergedMap = new Map();
-  localVouchers.forEach(v => { 
-    if (v?.code) {
-      const norm = normalizeVoucherCode(v.code);
-      if (norm) mergedMap.set(norm, v);
-    }
-  });
 
   // 1. Try Backend API (Direct Service-Role Access with zero RLS restrictions)
   try {
@@ -3276,26 +2914,6 @@ export async function getVouchers() {
     }
   } catch (gErr) {
     // Non-blocking Google Cloud check
-  }
-
-  // Auto-sync any vouchers created locally before script deployment to Google Cloud
-  if (googleUrl && localVouchers.length > 0) {
-    const unsynced = localVouchers.filter(lv => !googleVoucherCodes.has(normalizeVoucherCode(lv.code)));
-    if (unsynced.length > 0) {
-      setTimeout(() => {
-        unsynced.forEach(async (v) => {
-          try {
-            const payload = JSON.stringify({ action: 'save_voucher', voucher: v });
-            await fetch(googleUrl, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: payload
-            }).catch(() => {});
-          } catch {}
-        });
-      }, 300);
-    }
   }
 
   // 3. Try Supabase promotions table directly
@@ -3351,12 +2969,7 @@ export async function getVouchers() {
     }
   }
 
-  const finalVouchers = Array.from(mergedMap.values());
-  try {
-    localStorage.setItem(LOCAL_VOUCHERS_KEY, JSON.stringify(finalVouchers));
-  } catch {}
-
-  return finalVouchers;
+  return Array.from(mergedMap.values());
 }
 
 /**
@@ -3401,22 +3014,6 @@ export async function saveVoucher(voucherData) {
     usedAt,
     createdAt
   };
-
-  // 1. Immediate sync to local storage cache
-  try {
-    const raw = localStorage.getItem(LOCAL_VOUCHERS_KEY);
-    let list = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(list)) list = [];
-    const existingIdx = list.findIndex(v => v.id === id || v.code === code);
-    if (existingIdx >= 0) {
-      list[existingIdx] = finalVoucher;
-    } else {
-      list.unshift(finalVoucher);
-    }
-    localStorage.setItem(LOCAL_VOUCHERS_KEY, JSON.stringify(list));
-  } catch (err) {
-    console.warn('Local voucher save notice:', err);
-  }
 
   // 2. Persist to Backend API (with full Service-Role Supabase write)
   try {
@@ -3514,18 +3111,6 @@ export async function saveVoucher(voucherData) {
  */
 export async function deleteVoucher(voucherId, voucherCode) {
   const cleanCode = (voucherCode || '').toUpperCase().trim();
-
-  // 1. Remove from local storage
-  try {
-    const raw = localStorage.getItem(LOCAL_VOUCHERS_KEY);
-    if (raw) {
-      const list = JSON.parse(raw);
-      if (Array.isArray(list)) {
-        const filtered = list.filter(v => v.id !== voucherId && v.code !== cleanCode);
-        localStorage.setItem(LOCAL_VOUCHERS_KEY, JSON.stringify(filtered));
-      }
-    }
-  } catch {}
 
   // 2. Remove from Backend API
   try {

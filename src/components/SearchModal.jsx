@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { X, Search as SearchIcon, ArrowRight } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
 
 export const SearchModal = ({
   isOpen,
   onClose,
+  products = [],
   onSelectProduct,
   onNavigateToSearchPage
 }) => {
@@ -12,14 +12,10 @@ export const SearchModal = ({
 
   const [query, setQuery] = useState('');
 
-  const filtered = PRODUCTS.filter((p) => {
+  const filtered = products.filter((p) => {
     const q = query.toLowerCase();
-    return (
-      p.name.toLowerCase().includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      p.fabricProvenance.toLowerCase().includes(q) ||
-      p.tagline.toLowerCase().includes(q)
-    );
+    const has = (v) => String(v || '').toLowerCase().includes(q);
+    return has(p.name) || has(p.title) || has(p.category) || has(p.fabricProvenance) || has(p.tagline);
   });
 
   const handleFullSearch = (e) => {
