@@ -72,7 +72,7 @@ export function generateInvoiceHtml(order, isScreenView = false) {
           </div>
           ${isBespoke ? '<div style="font-size: 10px; color: #9c7b38; font-weight: 700; text-transform: uppercase; margin-top: 3px; letter-spacing: 0.04em;">★ Bespoke Atelier Customization</div>' : ''}
           <div style="font-size: 11px; color: #77777e; margin-top: 3px; font-family: monospace;">
-            REF: ${item.designCode || item.productId || item.id || `GAR-${idx + 1}`}
+            SKU: ${item.sku || '—'}
           </div>
         </td>
         <td style="padding: 13px 12px; vertical-align: top; font-size: 12px; color: #2d2e33;">
