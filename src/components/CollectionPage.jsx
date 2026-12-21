@@ -4,6 +4,15 @@ import { PRODUCTS } from '../data/products';
 import { getAllCategories, slugifyCategory, formatCategoryKey, formatCategoryLabel } from '../services/categoryService';
 import { isOfferActive } from '../services/dbService';
 
+// A garment counts as sold out when its status or stock says so
+const isSoldOutProduct = (product) => product.status === 'Sold Out' ||
+  product.status === 'Archived' ||
+  product.status === 'Out of Stock' ||
+  product.isOutOfStock === true ||
+  product.inStock === false ||
+  product.totalStock === 0 ||
+  (product.inventory && Object.keys(product.inventory).length > 0 && Object.values(product.inventory).every(v => Number(v) <= 0));
+
 export const CollectionPage = ({
   products = [],
   offers = [],
@@ -176,6 +185,10 @@ export const CollectionPage = ({
         formatCategoryKey(itemCat) === formatCategoryKey(selectedCategory)
       );
     }).sort((a, b) => {
+      // Sold-out garments always come after available ones
+      const soldOutA = isSoldOutProduct(a) ? 1 : 0;
+      const soldOutB = isSoldOutProduct(b) ? 1 : 0;
+      if (soldOutA !== soldOutB) return soldOutA - soldOutB;
       const priceA = getProductOfferInfo(a).offerPrice || a.priceLKR || a.price || 0;
       const priceB = getProductOfferInfo(b).offerPrice || b.priceLKR || b.price || 0;
       if (sortBy === 'price-low') return priceA - priceB;
