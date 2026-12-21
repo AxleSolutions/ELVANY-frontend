@@ -303,7 +303,7 @@ export const Navbar = ({
             <span>COLLECTION</span>
           </button>
 
-          <button
+          {/* <button
             className="mobile-nav-link"
             onClick={(e) => {
               handleCustomLabClick(e);
@@ -321,18 +321,7 @@ export const Navbar = ({
               borderRadius: '2px',
               letterSpacing: '0.04em'
             }}>NEW</span>
-          </button>
-
-          <button
-            className="mobile-nav-link"
-            onClick={(e) => {
-              handleArchiveClick(e);
-              setMobileMenuOpen(false);
-            }}
-          >
-            <span>ARCHIVE & EDITIONS</span>
-          </button>
-
+          </button> */}
           <button
             className="mobile-nav-link"
             onClick={(e) => {
@@ -340,7 +329,7 @@ export const Navbar = ({
               setMobileMenuOpen(false);
             }}
           >
-            <span>CONCIERGE & APPOINTMENTS</span>
+            <span>REACH US</span>
           </button>
 
           {loggedInUser ? (
