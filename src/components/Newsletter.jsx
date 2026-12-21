@@ -20,16 +20,7 @@ export const Newsletter = ({ onSubscribeSuccess }) => {
       source: 'Seasonal Capsule Newsletter'
     };
 
-    // 1. Save to Local Storage Collection
-    try {
-      const saved = JSON.parse(localStorage.getItem('elvany_newsletter_subscribers') || '[]');
-      if (!saved.some(s => s.email === cleanEmail)) {
-        saved.unshift(subscriberRecord);
-        localStorage.setItem('elvany_newsletter_subscribers', JSON.stringify(saved));
-      }
-    } catch {}
-
-    // 2. Send to Backend API (which writes to Excel/CSV spreadsheet)
+    // Send to Backend API Send to Backend API (which writes to Excel/CSV spreadsheet)
     try {
       const apiUrl = getApiUrl();
 

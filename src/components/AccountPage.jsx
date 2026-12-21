@@ -419,19 +419,6 @@ export const AccountPage = ({
       }
     }
 
-    // Save credentials store for instant client login
-    try {
-      const credentialsStore = JSON.parse(localStorage.getItem('elvany_local_credentials') || '{}');
-      credentialsStore[clientEmail.toLowerCase().trim()] = {
-        name: clientName,
-        password: unlinkNewPassword,
-        provider: 'email'
-      };
-      localStorage.setItem('elvany_local_credentials', JSON.stringify(credentialsStore));
-    } catch (e) {
-      console.warn('Local credential save error:', e);
-    }
-
     setAuthProvider('email');
 
     const updatedProfile = {

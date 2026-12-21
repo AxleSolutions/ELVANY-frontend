@@ -23,8 +23,8 @@ export const SizeChartModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="modal-backdrop size-chart-backdrop" 
+    <div
+      className="modal-backdrop size-chart-backdrop"
       onClick={onClose}
       data-lenis-prevent="true"
       style={{
@@ -44,7 +44,7 @@ export const SizeChartModal = ({ isOpen, onClose }) => {
         animation: 'fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
       }}
     >
-      <div 
+      <div
         className="size-chart-dialog"
         onClick={(e) => e.stopPropagation()}
         data-lenis-prevent="true"
@@ -65,7 +65,7 @@ export const SizeChartModal = ({ isOpen, onClose }) => {
         }}
       >
         {/* Modal Close Button */}
-        <button 
+        <button
           type="button"
           onClick={onClose}
           aria-label="Close size guide"
@@ -132,7 +132,7 @@ export const SizeChartModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Modal Body: Compact Fit Size Chart Image & Notes */}
-        <div 
+        <div
           data-lenis-prevent="true"
           style={{
             padding: '0.85rem 1.1rem',
@@ -153,8 +153,8 @@ export const SizeChartModal = ({ isOpen, onClose }) => {
             justifyContent: 'center',
             alignItems: 'center'
           }}>
-            <img 
-              src="/Size chart/sizechart.webp" 
+            <img
+              src="/Size chart/sizechart.webp"
               alt="ELVANY Official Garment Size Chart"
               style={{
                 width: 'auto',
@@ -221,7 +221,7 @@ export const SizeChartModal = ({ isOpen, onClose }) => {
             }}
           >
             <MessageSquare size={12} />
-            <span>WHATSAPP CONCIERGE</span>
+            <span>HAVE AN ENQUIRY?</span>
           </a>
 
           <button

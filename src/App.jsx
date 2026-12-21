@@ -38,8 +38,6 @@ const ReturnPolicyPage = React.lazy(() => import('./components/ReturnPolicyPage'
 const PrivacyPolicyPage = React.lazy(() => import('./components/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const TermsAndConditionsPage = React.lazy(() => import('./components/TermsAndConditionsPage').then(m => ({ default: m.TermsAndConditionsPage })));
 
-import { PRODUCTS } from './data/products';
-import { INITIAL_OFFERS } from './data/offers';
 import { DEFAULT_POPUP_AD } from './data/popupAd';
 import { 
   getProducts, 
@@ -63,49 +61,18 @@ export function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Dynamic Catalog State (Stale-While-Revalidate caching for 0ms instant cold render)
-  const [productsList, setProductsList] = useState(() => {
-    try {
-      const cached = localStorage.getItem('elvany_catalog_cache');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return PRODUCTS;
-  });
-  const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
+  // Dynamic Catalog State (always sourced from the live database)
+  const [productsList, setProductsList] = useState([]);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
 
-  // Offers State (cached for instant render, refreshed in background)
-  const [offers, setOffers] = useState(() => {
-    try {
-      const cached = localStorage.getItem('elvany_offers_cache');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {}
-    return INITIAL_OFFERS || [];
-  });
+  // Offers State (always sourced from the live database)
+  const [offers, setOffers] = useState([]);
 
   // Orders Store (syncs with Supabase)
   const [ordersList, setOrdersList] = useState([]);
 
-  // Entrance Popup Ad Settings State (synced with Database & localStorage)
-  const [popupAdSettings, setPopupAdSettings] = useState(() => {
-    try {
-      const saved = localStorage.getItem('elvany_popup_ad_settings');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.imageUrl && !parsed.imageUrl.startsWith('/images/')) {
-          return parsed;
-        }
-      }
-      return DEFAULT_POPUP_AD;
-    } catch {
-      return DEFAULT_POPUP_AD;
-    }
-  });
+  // Entrance Popup Ad Settings State (hidden until the live database responds)
+  const [popupAdSettings, setPopupAdSettings] = useState({ ...DEFAULT_POPUP_AD, enabled: false });
 
   const handleUpdatePopupAd = async (updated) => {
     setPopupAdSettings(updated);
@@ -127,13 +94,7 @@ export function App() {
   const authProvider = userProfile?.provider || 'email';
 
   // Dynamic reviews store keyed by product ID and slug
-  const [allReviewsMap, setAllReviewsMap] = useState(() => {
-    const initial = {};
-    PRODUCTS.forEach((p) => {
-      initial[p.id] = p.reviews || [];
-    });
-    return initial;
-  });
+  const [allReviewsMap, setAllReviewsMap] = useState({});
 
   // Network and PWA live synchronization states
   const [isDataSyncFailed, setIsDataSyncFailed] = useState(false);
@@ -148,6 +109,7 @@ export function App() {
     // Immediate check if browser reports offline
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setIsDataSyncFailed(true);
+      setIsLoadingCatalog(false);
       if (isManualRetry) setIsRetryingSync(false);
       return;
     }
@@ -174,15 +136,9 @@ export function App() {
 
       if (Array.isArray(fetchedProducts) && fetchedProducts.length > 0) {
         setProductsList(fetchedProducts);
-        try {
-          localStorage.setItem('elvany_catalog_cache', JSON.stringify(fetchedProducts));
-        } catch {}
       }
       if (Array.isArray(fetchedOffers)) {
         setOffers(fetchedOffers);
-        try {
-          localStorage.setItem('elvany_offers_cache', JSON.stringify(fetchedOffers));
-        } catch {}
       }
       if (dbPopupAdRes.status === 'fulfilled' && dbPopupAdRes.value) {
         setPopupAdSettings(dbPopupAdRes.value);
@@ -190,7 +146,7 @@ export function App() {
 
       const dbReviews = dbReviewsRes.status === 'fulfilled' ? dbReviewsRes.value : [];
       if (Array.isArray(dbReviews) && dbReviews.length > 0) {
-        const currentProducts = fetchedProducts || PRODUCTS;
+        const currentProducts = fetchedProducts || [];
         setAllReviewsMap((prev) => {
           const revMap = { ...prev };
           dbReviews.forEach((r) => {
@@ -650,8 +606,7 @@ const safeSaveCartToLocalStorage = (cart) => {
 
   // Add new client review to store & Supabase
   const handleAddNewReview = async (productId, reviewObj) => {
-    const matched = productsList.find((p) => p.id === productId || p.slug === productId) ||
-                    PRODUCTS.find((p) => p.id === productId || p.slug === productId);
+    const matched = productsList.find((p) => p.id === productId || p.slug === productId);
 
     setAllReviewsMap((prev) => {
       const updated = { ...prev };
@@ -1222,6 +1177,7 @@ const safeSaveCartToLocalStorage = (cart) => {
                 onSelectProduct={navigateToProduct}
                 onAddToCart={handleAddToCart}
                 addedItemId={addedItemId}
+                isLoading={isLoadingCatalog}
               />
             } 
           />
@@ -1352,6 +1308,7 @@ const safeSaveCartToLocalStorage = (cart) => {
 
       <SearchModal
         isOpen={isSearchOpen}
+        products={productsList}
         onClose={() => setIsSearchOpen(false)}
         onSelectProduct={(prod) => navigateToProduct(prod)}
         onNavigateToSearchPage={navigateToSearchPage}

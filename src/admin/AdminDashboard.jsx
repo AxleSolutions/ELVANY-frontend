@@ -54,9 +54,7 @@ export const AdminDashboard = ({
     }
 
     // Client-side fallback Excel/CSV generator using live database subscribers
-    const liveSubscribers = subscribers.length > 0 
-      ? subscribers 
-      : JSON.parse(localStorage.getItem('elvany_newsletter_subscribers') || '[]');
+    const liveSubscribers = subscribers;
 
     const BOM = '\uFEFF';
     let csv = BOM + 'Subscriber Email,Subscribed Date,Source Channel,Status\r\n';

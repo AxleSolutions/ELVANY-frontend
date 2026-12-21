@@ -5,6 +5,17 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import './index.css';
 import App from './App.jsx';
 
+// One-time cleanup of legacy browser storage that held mock/test data, cached
+// catalog/offers and plaintext credentials. All of this now comes from the live database.
+[
+  'elvany_catalog_cache', 'elvany_offers_cache', 'elvany_offers_allocation_data',
+  'elvany_popup_ad_settings', 'elvany_local_credentials', 'elvany_pending_resets',
+  'elvany_vouchers_registry', 'elvany_restock_requests', 'elvany_restock_requests_backup',
+  'elvany_bespoke_designs_v1', 'elvany_newsletter_subscribers', 'elvany_reviews_registry'
+].forEach((key) => {
+  try { localStorage.removeItem(key); } catch {}
+});
+
 // Auto-recover from stale chunks after new production deployments
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();

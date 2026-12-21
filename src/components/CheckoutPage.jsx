@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  ShieldCheck, 
-  Lock, 
-  Building2, 
-  Truck, 
-  Gift, 
-  Check, 
-  ArrowLeft, 
-  ArrowRight, 
-  ShoppingBag, 
-  Home, 
+import {
+  ShieldCheck,
+  Lock,
+  Building2,
+  Truck,
+  Gift,
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  ShoppingBag,
+  Home,
   Clock,
   Edit2,
   UploadCloud,
@@ -40,25 +40,25 @@ import { downloadImageFile } from '../lib/bespokeMockupGenerator';
 import { downloadOrderInvoice } from '../lib/orderInvoiceGenerator';
 import { validateClientEmail } from '../lib/emailValidator';
 import { validateVoucher, redeemVoucher, getVoucherRateLimitStatus, recordOfferPurchases } from '../services/dbService';
-import { 
-  getPayHereParameters, 
-  launchPayHerePayment, 
-  confirmCardPayment, 
-  getPaymentGatewayConfig 
+import {
+  getPayHereParameters,
+  launchPayHerePayment,
+  confirmCardPayment,
+  getPaymentGatewayConfig
 } from '../services/payhereService';
-import { 
-  launchKokoPayment, 
-  calculateKokoAmounts, 
+import {
+  launchKokoPayment,
+  calculateKokoAmounts,
   verifyKokoOrderStatus,
-  KOKO_SURCHARGE_PERCENT 
+  KOKO_SURCHARGE_PERCENT
 } from '../services/kokoService';
-import { 
+import {
   VisaMastercardLogo,
-  VisaLogo, 
-  MastercardLogo, 
-  AmexLogo, 
-  KokoLogo, 
-  LankaQrLogo 
+  VisaLogo,
+  MastercardLogo,
+  AmexLogo,
+  KokoLogo,
+  LankaQrLogo
 } from './PaymentLogos';
 
 import { CITIES_LIST } from './AccountPage';
@@ -109,7 +109,7 @@ export const CheckoutPage = ({
           hasAddress: true
         };
       }
-    } catch {}
+    } catch { }
 
     if (userProfile?.address) {
       const names = (userProfile.name || '').trim().split(' ');
@@ -262,7 +262,7 @@ export const CheckoutPage = ({
       setIsSubmitting(false);
       try {
         window.history.replaceState({}, document.title, window.location.pathname);
-      } catch {}
+      } catch { }
       return;
     }
 
@@ -279,7 +279,7 @@ export const CheckoutPage = ({
           try {
             const saved = localStorage.getItem('elvany_pending_koko_order');
             if (saved) pendingOrder = JSON.parse(saved);
-          } catch {}
+          } catch { }
 
           const finalizedOrder = {
             ...(pendingOrder || {}),
@@ -317,7 +317,7 @@ export const CheckoutPage = ({
           try {
             window.dispatchEvent(new CustomEvent('elvany_order_placed', { detail: finalizedOrder }));
             sendOrderConfirmationReceipt(finalizedOrder).catch(err => console.warn('Koko receipt notice:', err));
-          } catch {}
+          } catch { }
 
           localStorage.removeItem('elvany_pending_koko_order');
           setConfirmedOrder(finalizedOrder);
@@ -331,7 +331,7 @@ export const CheckoutPage = ({
         setIsSubmitting(false);
         try {
           window.history.replaceState({}, document.title, window.location.pathname);
-        } catch {}
+        } catch { }
       });
     }
   }, []);
@@ -585,15 +585,15 @@ export const CheckoutPage = ({
         status: isCard
           ? 'Payment Verified — Processing Dispatch'
           : isKoko
-          ? 'Pending Koko Payment'
-          : 'Pending Slip Verification',
+            ? 'Pending Koko Payment'
+            : 'Pending Slip Verification',
         paymentMethod: isCard
           ? 'PayHere Secure Online Card Payment'
           : isKoko
-          ? 'Koko Buy Now Pay Later'
-          : paymentMethod === 'qr'
-          ? 'LankaQR Instant Transfer'
-          : 'Direct Bank Transfer',
+            ? 'Koko Buy Now Pay Later'
+            : paymentMethod === 'qr'
+              ? 'LankaQR Instant Transfer'
+              : 'Direct Bank Transfer',
         hasSlipAttached: isOnlinePayment ? false : !!paymentSlipFile,
         subtotalLKR: subtotal,
         deliveryFeeLKR: deliveryFee,
@@ -667,7 +667,7 @@ export const CheckoutPage = ({
           localStorage.setItem('elvany_my_order_ids', JSON.stringify(storedIds));
         }
         localStorage.setItem('elvany_last_order_code', newOrder.orderId);
-      } catch {}
+      } catch { }
 
       // ========================================================
       // PATH A: PAYHERE CARD PAYMENT GATEWAY POPUP
@@ -712,7 +712,7 @@ export const CheckoutPage = ({
                 try {
                   window.dispatchEvent(new CustomEvent('elvany_order_placed', { detail: verifiedOrder }));
                   sendOrderConfirmationReceipt(verifiedOrder).catch(err => console.warn('Card receipt notice:', err));
-                } catch {}
+                } catch { }
 
                 setConfirmedOrder(verifiedOrder);
               } catch (finishErr) {
@@ -746,7 +746,7 @@ export const CheckoutPage = ({
           // Persist pending order to local storage (DO NOT clear cart until verified)
           try {
             localStorage.setItem('elvany_pending_koko_order', JSON.stringify(newOrder));
-          } catch {}
+          } catch { }
 
           const returnUrl = `${window.location.origin}/checkout?koko_verify=true&orderId=${newOrder.orderId}`;
           const cancelUrl = `${window.location.origin}/checkout?koko_cancel=true&orderId=${newOrder.orderId}`;
@@ -799,7 +799,7 @@ export const CheckoutPage = ({
       try {
         window.dispatchEvent(new CustomEvent('elvany_order_placed', { detail: newOrder }));
         sendOrderConfirmationReceipt(newOrder).catch(err => console.warn('Order receipt notice:', err));
-      } catch {}
+      } catch { }
 
       setConfirmedOrder(newOrder);
     } catch (err) {
@@ -818,17 +818,17 @@ export const CheckoutPage = ({
   // If order was confirmed, show the Acquisition Passport
   if (confirmedOrder) {
     return (
-      <div className="checkout-page" style={{ 
-        minHeight: '100vh', 
-        backgroundColor: '#f8f6f0', 
-        color: '#121316', 
+      <div className="checkout-page" style={{
+        minHeight: '100vh',
+        backgroundColor: '#f8f6f0',
+        color: '#121316',
         padding: '2rem 1rem',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center'
       }}>
         <div className="container" style={{ maxWidth: '740px', width: '100%', margin: 'auto' }}>
-          
+
           <div style={{
             backgroundColor: '#ffffff',
             border: '1px solid #e2ddd5',
@@ -841,14 +841,14 @@ export const CheckoutPage = ({
           }}>
             {/* ELVANY Official Brand Logo */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.8rem' }}>
-              <img 
-                src="/logo/Main-6.png" 
-                alt="ELVANY" 
-                style={{ 
-                  maxHeight: '44px', 
-                  maxWidth: '180px', 
+              <img
+                src="/logo/Main-6.png"
+                alt="ELVANY"
+                style={{
+                  maxHeight: '44px',
+                  maxWidth: '180px',
                   objectFit: 'contain'
-                }} 
+                }}
               />
             </div>
 
@@ -943,7 +943,7 @@ export const CheckoutPage = ({
 
             {/* Action CTAs (Directly visible in viewport without page scroll) */}
             <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button 
+              <button
                 type="button"
                 className="btn-primary-gold"
                 disabled={isDownloadingPassport}
@@ -971,7 +971,7 @@ export const CheckoutPage = ({
                 )}
               </button>
 
-              <button 
+              <button
                 type="button"
                 className="btn-outline-gold"
                 onClick={() => navigate('/account?tab=orders')}
@@ -981,7 +981,7 @@ export const CheckoutPage = ({
                 <ArrowRight size={15} />
               </button>
 
-              <button 
+              <button
                 type="button"
                 className="btn-outline-gold"
                 onClick={() => navigate('/')}
@@ -1010,8 +1010,8 @@ export const CheckoutPage = ({
             <p style={{ color: '#555861', fontSize: '0.88rem', marginBottom: '2rem' }}>
               Please select your desired garments from the collection before proceeding to checkout.
             </p>
-            <button 
-              className="btn-primary-gold" 
+            <button
+              className="btn-primary-gold"
               onClick={() => navigate('/collection')}
               style={{ width: '100%', justifyContent: 'center', padding: '1.1rem' }}
             >
@@ -1027,11 +1027,11 @@ export const CheckoutPage = ({
   return (
     <div className="checkout-page">
       <div className="checkout-container">
-        
+
         {/* Top Breadcrumb & Return Link */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', fontSize: '0.8rem' }}>
-            <button 
+            <button
               type="button"
               className="search-back-btn"
               onClick={() => navigate('/')}
@@ -1046,7 +1046,7 @@ export const CheckoutPage = ({
             </span>
           </div>
 
-          <button 
+          <button
             type="button"
             className="section-action-link"
             onClick={() => navigate('/collection')}
@@ -1059,7 +1059,7 @@ export const CheckoutPage = ({
 
         {/* Modern Stepper Progress Bar */}
         <div className="checkout-stepper-modern">
-          <div 
+          <div
             className={`checkout-step-pill ${currentStep === 1 ? 'active' : 'completed'} ${currentStep === 2 ? 'clickable' : ''}`}
             onClick={() => currentStep === 2 && setCurrentStep(1)}
           >
@@ -1086,7 +1086,7 @@ export const CheckoutPage = ({
         </div>
 
         {/* Mobile-Only Collapsible Order Summary Accordion Bar */}
-        <button 
+        <button
           type="button"
           className="checkout-mobile-summary-toggle"
           onClick={() => setMobileSummaryOpen(!mobileSummaryOpen)}
@@ -1118,7 +1118,7 @@ export const CheckoutPage = ({
 
               return (
                 <div key={idx} style={{ display: 'flex', gap: '0.85rem', alignItems: 'center' }}>
-                  <div 
+                  <div
                     style={{ position: 'relative', width: '52px', height: '62px', borderRadius: '3px', overflow: 'hidden', backgroundColor: '#f7f5ef', border: '1px solid #e2ddd5', flexShrink: 0, cursor: isBespoke ? 'pointer' : 'default' }}
                     onClick={() => isBespoke && setInspectedBespokeItem(item)}
                     title={isBespoke ? 'Click to inspect 4-sides blueprint' : ''}
@@ -1218,17 +1218,17 @@ export const CheckoutPage = ({
 
         {/* Main Grid: Form (Left) & Ledger (Right) */}
         <div className="checkout-grid">
-          
+
           {/* =========================================================================
               LEFT COLUMN: STEP 1 (DELIVERY) OR STEP 2 (PAYMENT)
               ========================================================================= */}
           <div>
-            
+
             {/* STEP 1: DELIVERY & CONTACT FORM */}
             {currentStep === 1 && (
               <form onSubmit={handleProceedToPayment} noValidate>
                 <div className="checkout-card">
-                  
+
                   <div className="checkout-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
                       <div className="checkout-step-tag">
@@ -1261,7 +1261,7 @@ export const CheckoutPage = ({
                         }}
                       >
                         <UserCheck size={13} color="#000000" />
-                        <span style={{ color: '#000000' }}>Sign In to Auto-Fill</span>
+                        <span style={{ color: '#000000' }}>Sign In</span>
                       </button>
                     )}
                   </div>
@@ -1288,12 +1288,12 @@ export const CheckoutPage = ({
 
                   {/* Saved Profile Address Selector for Logged In User */}
                   {isLoggedIn && savedDefault?.hasAddress && (
-                    <div 
+                    <div
                       className={`checkout-address-card-toggle ${useDefaultAddress ? 'selected' : ''}`}
                       onClick={() => handleToggleDefaultAddress(!useDefaultAddress)}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <input 
+                        <input
                           type="checkbox"
                           checked={useDefaultAddress}
                           onChange={(e) => handleToggleDefaultAddress(e.target.checked)}
@@ -1318,16 +1318,16 @@ export const CheckoutPage = ({
                   <div className="checkout-form-grid-2">
                     <div className="checkout-form-group">
                       <label className="form-label" htmlFor="checkout-firstName">FIRST NAME *</label>
-                      <input 
+                      <input
                         id="checkout-firstName"
-                        type="text" 
-                        value={firstName} 
+                        type="text"
+                        value={firstName}
                         onChange={(e) => {
                           setFirstName(e.target.value);
                           setUseDefaultAddress(false);
                           clearFieldError('firstName');
-                        }} 
-                        className="form-input" 
+                        }}
+                        className="form-input"
                         style={{
                           borderColor: formErrors.firstName ? '#dc2626' : undefined,
                           boxShadow: formErrors.firstName ? '0 0 0 1px #dc2626' : undefined
@@ -1344,16 +1344,16 @@ export const CheckoutPage = ({
                     </div>
                     <div className="checkout-form-group">
                       <label className="form-label" htmlFor="checkout-lastName">LAST NAME *</label>
-                      <input 
+                      <input
                         id="checkout-lastName"
-                        type="text" 
-                        value={lastName} 
+                        type="text"
+                        value={lastName}
                         onChange={(e) => {
                           setLastName(e.target.value);
                           setUseDefaultAddress(false);
                           clearFieldError('lastName');
-                        }} 
-                        className="form-input" 
+                        }}
+                        className="form-input"
                         style={{
                           borderColor: formErrors.lastName ? '#dc2626' : undefined,
                           boxShadow: formErrors.lastName ? '0 0 0 1px #dc2626' : undefined
@@ -1373,15 +1373,15 @@ export const CheckoutPage = ({
                   {/* Email Address */}
                   <div className="checkout-form-group" style={{ marginBottom: '1.2rem' }}>
                     <label className="form-label" htmlFor="checkout-email">EMAIL ADDRESS *</label>
-                    <input 
+                    <input
                       id="checkout-email"
-                      type="email" 
-                      value={email} 
+                      type="email"
+                      value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
                         setUseDefaultAddress(false);
                         clearFieldError('email');
-                      }} 
+                      }}
                       onBlur={() => {
                         if (email && email.trim()) {
                           const res = validateClientEmail(email);
@@ -1390,7 +1390,7 @@ export const CheckoutPage = ({
                           }
                         }
                       }}
-                      className="form-input" 
+                      className="form-input"
                       style={{
                         borderColor: formErrors.email ? '#dc2626' : undefined,
                         boxShadow: formErrors.email ? '0 0 0 1px #dc2626' : undefined
@@ -1410,12 +1410,12 @@ export const CheckoutPage = ({
                   <div className="checkout-form-grid-2">
                     <div className="checkout-form-group">
                       <label className="form-label" htmlFor="checkout-phone">PRIMARY MOBILE PHONE *</label>
-                      <input 
+                      <input
                         id="checkout-phone"
-                        type="tel" 
+                        type="tel"
                         inputMode="tel"
                         maxLength={12}
-                        value={phone} 
+                        value={phone}
                         onKeyDown={(e) => {
                           if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
                             return;
@@ -1439,8 +1439,8 @@ export const CheckoutPage = ({
                           setPhone(sanitized.slice(0, maxLen));
                           setUseDefaultAddress(false);
                           clearFieldError('phone');
-                        }} 
-                        className="form-input" 
+                        }}
+                        className="form-input"
                         style={{
                           borderColor: formErrors.phone ? '#dc2626' : undefined,
                           boxShadow: formErrors.phone ? '0 0 0 1px #dc2626' : undefined
@@ -1458,12 +1458,12 @@ export const CheckoutPage = ({
 
                     <div className="checkout-form-group">
                       <label className="form-label" htmlFor="checkout-secondaryPhone">SECONDARY MOBILE PHONE</label>
-                      <input 
+                      <input
                         id="checkout-secondaryPhone"
-                        type="tel" 
+                        type="tel"
                         inputMode="tel"
                         maxLength={12}
-                        value={secondaryPhone} 
+                        value={secondaryPhone}
                         onKeyDown={(e) => {
                           if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
                             return;
@@ -1487,8 +1487,8 @@ export const CheckoutPage = ({
                           setSecondaryPhone(sanitized.slice(0, maxLen));
                           setUseDefaultAddress(false);
                           clearFieldError('secondaryPhone');
-                        }} 
-                        className="form-input" 
+                        }}
+                        className="form-input"
                         style={{
                           borderColor: formErrors.secondaryPhone ? '#dc2626' : undefined,
                           boxShadow: formErrors.secondaryPhone ? '0 0 0 1px #dc2626' : undefined
@@ -1507,16 +1507,16 @@ export const CheckoutPage = ({
 
                   <div className="checkout-form-group" style={{ marginBottom: '1.2rem' }}>
                     <label className="form-label" htmlFor="checkout-address">STREET ADDRESS *</label>
-                    <input 
+                    <input
                       id="checkout-address"
-                      type="text" 
-                      value={address} 
+                      type="text"
+                      value={address}
                       onChange={(e) => {
                         setAddress(e.target.value);
                         setUseDefaultAddress(false);
                         clearFieldError('address');
-                      }} 
-                      className="form-input" 
+                      }}
+                      className="form-input"
                       style={{
                         borderColor: formErrors.address ? '#dc2626' : undefined,
                         boxShadow: formErrors.address ? '0 0 0 1px #dc2626' : undefined
@@ -1535,27 +1535,27 @@ export const CheckoutPage = ({
                   <div className="checkout-form-grid-3">
                     <div className="checkout-form-group">
                       <label className="form-label">SUITE / APARTMENT</label>
-                      <input 
-                        type="text" 
-                        value={apartment} 
+                      <input
+                        type="text"
+                        value={apartment}
                         onChange={(e) => {
                           setApartment(e.target.value);
                           setUseDefaultAddress(false);
-                        }} 
-                        className="form-input" 
+                        }}
+                        className="form-input"
                         placeholder="Penthouse A"
                       />
                     </div>
                     <div className="checkout-form-group">
                       <label className="form-label" htmlFor="checkout-city">CITY *</label>
-                      <select 
+                      <select
                         id="checkout-city"
-                        value={city} 
+                        value={city}
                         onChange={(e) => {
                           setCity(e.target.value);
                           setUseDefaultAddress(false);
                           clearFieldError('city');
-                        }} 
+                        }}
                         className="form-select"
                         style={{
                           borderColor: formErrors.city ? '#dc2626' : undefined,
@@ -1576,16 +1576,16 @@ export const CheckoutPage = ({
                     </div>
                     <div className="checkout-form-group">
                       <label className="form-label" htmlFor="checkout-postalCode">POSTAL CODE *</label>
-                      <input 
+                      <input
                         id="checkout-postalCode"
-                        type="text" 
-                        value={postalCode} 
+                        type="text"
+                        value={postalCode}
                         onChange={(e) => {
                           setPostalCode(e.target.value);
                           setUseDefaultAddress(false);
                           clearFieldError('postalCode');
-                        }} 
-                        className="form-input" 
+                        }}
+                        className="form-input"
                         style={{
                           borderColor: formErrors.postalCode ? '#dc2626' : undefined,
                           boxShadow: formErrors.postalCode ? '0 0 0 1px #dc2626' : undefined
@@ -1602,34 +1602,36 @@ export const CheckoutPage = ({
                     </div>
                   </div>
 
-                  {/* Save as Default Profile Address Option */}
-                  <div style={{ marginBottom: '1.2rem', padding: '0.2rem 0' }}>
-                    <label style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      cursor: 'pointer',
-                      userSelect: 'none',
-                      fontSize: '0.78rem',
-                      color: saveAsDefault ? '#8f6f32' : '#4a4c54'
-                    }}>
-                      <input 
-                        type="checkbox"
-                        checked={saveAsDefault}
-                        onChange={(e) => setSaveAsDefault(e.target.checked)}
-                        style={{ accentColor: '#c5a059', width: '15px', height: '15px', cursor: 'pointer' }}
-                      />
-                      <span>Set as Default Profile Address for future checkouts</span>
-                    </label>
-                  </div>
+                  {/* Save as Default Profile Address Option (logged-in users only) */}
+                  {isLoggedIn && (
+                    <div style={{ marginBottom: '1.2rem', padding: '0.2rem 0' }}>
+                      <label style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        cursor: 'pointer',
+                        userSelect: 'none',
+                        fontSize: '0.78rem',
+                        color: saveAsDefault ? '#8f6f32' : '#4a4c54'
+                      }}>
+                        <input
+                          type="checkbox"
+                          checked={saveAsDefault}
+                          onChange={(e) => setSaveAsDefault(e.target.checked)}
+                          style={{ accentColor: '#c5a059', width: '15px', height: '15px', cursor: 'pointer' }}
+                        />
+                        <span>Set as Default Profile Address for future checkouts</span>
+                      </label>
+                    </div>
+                  )}
 
                   <div className="checkout-form-group" style={{ marginBottom: '1.5rem' }}>
                     <label className="form-label">COURIER DISPATCH INSTRUCTIONS (OPTIONAL)</label>
-                    <input 
-                      type="text" 
-                      value={deliveryNotes} 
-                      onChange={(e) => setDeliveryNotes(e.target.value)} 
-                      className="form-input" 
+                    <input
+                      type="text"
+                      value={deliveryNotes}
+                      onChange={(e) => setDeliveryNotes(e.target.value)}
+                      className="form-input"
                       placeholder="e.g. Leave with concierge / Call upon arrival"
                     />
                   </div>
@@ -1664,7 +1666,7 @@ export const CheckoutPage = ({
             {/* STEP 2: PAYMENT & BESPOKE GIFTING */}
             {currentStep === 2 && (
               <form onSubmit={handlePlaceOrder}>
-                
+
                 {/* Destination Review Box */}
                 <div style={{
                   backgroundColor: '#ffffff',
@@ -1801,92 +1803,7 @@ export const CheckoutPage = ({
                   </div>
 
                   {/* 0. Credit / Debit Card Payment View (Professional & Clean) */}
-                  {paymentMethod === 'card' && (
-                    <div style={{
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #e2ddd5',
-                      borderRadius: '4px',
-                      padding: '1.25rem 1.4rem',
-                      marginBottom: '1.5rem'
-                    }}>
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: '0.75rem',
-                        marginBottom: '0.85rem'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <CreditCard size={18} color="#8f6f32" />
-                          <span style={{ fontSize: '0.88rem', color: '#121316', fontWeight: 700 }}>
-                            Credit / Debit Card (PayHere)
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                          <VisaMastercardLogo />
-                        </div>
-                      </div>
 
-                      <p style={{
-                        fontSize: '0.8rem',
-                        color: '#4a4c54',
-                        margin: 0,
-                        lineHeight: 1.5
-                      }}>
-                        After clicking <strong>Pay with Card</strong>, you will be redirected to the secure PayHere payment gateway to enter your card details and complete the transaction.
-                      </p>
-
-                      {paymentConfig.isSandbox && (
-                        <div style={{
-                          marginTop: '0.85rem',
-                          paddingTop: '0.75rem',
-                          borderTop: '1px solid #e5dfd5',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          flexWrap: 'wrap',
-                          gap: '0.5rem',
-                          fontSize: '0.74rem',
-                          color: '#767982'
-                        }}>
-                          <span>Test Card: <strong style={{ color: '#121316' }}>4916 2175 0161 1292</strong> (Exp: 12/28, CVV: 123)</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText('4916217501611292');
-                              setCopiedTestCard('4916217501611292');
-                              setTimeout(() => setCopiedTestCard(null), 2000);
-                            }}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: copiedTestCard ? '#16a34a' : '#8f6f32',
-                              cursor: 'pointer',
-                              fontSize: '0.74rem',
-                              fontWeight: 600
-                            }}
-                          >
-                            {copiedTestCard ? 'Copied' : 'Copy'}
-                          </button>
-                        </div>
-                      )}
-
-                      {cardPaymentError && (
-                        <div style={{
-                          marginTop: '0.75rem',
-                          padding: '0.65rem 0.85rem',
-                          backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                          border: '1px solid rgba(239, 68, 68, 0.3)',
-                          borderRadius: '3px',
-                          color: '#dc2626',
-                          fontSize: '0.76rem'
-                        }}>
-                          {cardPaymentError}
-                        </div>
-                      )}
-                    </div>
-                  )}
 
                   {/* 1. Koko Buy Now Pay Later (3x Instalments) Panel */}
                   {paymentMethod === 'koko' && (
@@ -1912,16 +1829,6 @@ export const CheckoutPage = ({
                             Buy Now, Pay Later (3 Instalments)
                           </span>
                         </div>
-                        <span style={{
-                          fontSize: '0.68rem',
-                          backgroundColor: 'rgba(255, 0, 122, 0.1)',
-                          color: '#db2777',
-                          border: '1px solid rgba(255, 0, 122, 0.3)',
-                          padding: '2px 9px',
-                          borderRadius: '999px',
-                          fontWeight: 700
-                        }}>
-                        </span>
                       </div>
 
                       <p style={{ fontSize: '0.8rem', color: '#4a4c54', lineHeight: 1.5, marginBottom: '1.1rem' }}>
@@ -2006,7 +1913,7 @@ export const CheckoutPage = ({
                           <strong style={{ color: '#8f6f32', display: 'block', marginBottom: '2px' }}>
                             Koko BNPL Processing Surcharge (+12%) Notice:
                           </strong>
-                          An additional <strong>12% merchant processing fee (+{formatLKR(kokoSurchargeLKR)})</strong> is applied at checkout for Koko Buy Now Pay Later handling. 
+                          An additional <strong>12% merchant processing fee (+{formatLKR(kokoSurchargeLKR)})</strong> is applied at checkout for Koko Buy Now Pay Later handling.
                           Your total payable amount is <strong>{formatLKR(grandTotal)}</strong>, divided into 3 equal monthly payments of <strong>{formatLKR(kokoInstalmentLKR)}</strong>.
                         </div>
                       </div>
@@ -2044,13 +1951,13 @@ export const CheckoutPage = ({
                           ZERO FEES • INSTANT
                         </span>
                       </div>
-                      
+
                       {/* QR Hero: Presentation & Total Due */}
                       <div className="checkout-qr-hero">
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
                           <div className="checkout-qr-img-box">
-                            <img 
-                              src="/QR/elvany_qr.jpeg" 
+                            <img
+                              src="/QR/elvany_qr.jpeg"
                               alt="ELVANY Business LankaQR Code"
                               className="checkout-qr-img"
                               onError={(e) => {
@@ -2083,7 +1990,7 @@ export const CheckoutPage = ({
                           <div style={{ fontSize: '0.72rem', color: '#767982', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
                             TOTAL PAYABLE AMOUNT
                           </div>
-                          
+
                           <div className="checkout-amount-badge">
                             {formatLKR(grandTotal)}
                           </div>
@@ -2137,26 +2044,26 @@ export const CheckoutPage = ({
                         <label className="form-label" style={{ marginBottom: '0.5rem' }}>
                           UPLOAD QR PAYMENT SCREENSHOT / RECEIPT *
                         </label>
-                        
+
                         {!paymentSlipPreview ? (
                           <label className={`checkout-dropzone ${slipUploadError ? 'has-error' : ''}`}>
                             <UploadCloud size={26} color={slipUploadError ? '#ef4444' : '#8f6f32'} />
                             <span style={{ fontSize: '0.82rem', color: '#121316', fontWeight: 600 }}>Click to Select or Upload Payment Screenshot</span>
                             <span style={{ fontSize: '0.72rem', color: '#767982' }}>webp, PNG, WEBP, PDF (Max 10MB)</span>
-                            <input 
-                              type="file" 
-                              accept="image/*,application/pdf" 
-                              onChange={handleSlipUpload} 
+                            <input
+                              type="file"
+                              accept="image/*,application/pdf"
+                              onChange={handleSlipUpload}
                               style={{ display: 'none' }}
                             />
                           </label>
                         ) : (
                           <div className="checkout-uploaded-file-card">
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                              <img 
-                                src={paymentSlipPreview} 
-                                alt="Payment receipt screenshot" 
-                                style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '3px', border: '1px solid #d4cdc3' }} 
+                              <img
+                                src={paymentSlipPreview}
+                                alt="Payment receipt screenshot"
+                                style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '3px', border: '1px solid #d4cdc3' }}
                               />
                               <div>
                                 <div style={{ fontSize: '0.82rem', color: '#121316', fontWeight: 600 }}>{paymentSlipFile?.name || 'QR_Payment_Receipt.png'}</div>
@@ -2264,26 +2171,26 @@ export const CheckoutPage = ({
                       {/* Slip Uploader */}
                       <div id="payment-slip-upload-section">
                         <label className="form-label" style={{ marginBottom: '0.5rem' }}>UPLOAD BANK DEPOSIT / TRANSFER SLIP *</label>
-                        
+
                         {!paymentSlipPreview ? (
                           <label className={`checkout-dropzone ${slipUploadError ? 'has-error' : ''}`}>
                             <UploadCloud size={26} color={slipUploadError ? '#ef4444' : '#8f6f32'} />
                             <span style={{ fontSize: '0.82rem', color: '#121316', fontWeight: 600 }}>Click to Select or Upload Payment Slip</span>
                             <span style={{ fontSize: '0.72rem', color: '#767982' }}>webp, PNG, WEBP, PDF (Max 10MB)</span>
-                            <input 
-                              type="file" 
-                              accept="image/*,application/pdf" 
-                              onChange={handleSlipUpload} 
+                            <input
+                              type="file"
+                              accept="image/*,application/pdf"
+                              onChange={handleSlipUpload}
                               style={{ display: 'none' }}
                             />
                           </label>
                         ) : (
                           <div className="checkout-uploaded-file-card">
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                              <img 
-                                src={paymentSlipPreview} 
-                                alt="Slip preview" 
-                                style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '3px', border: '1px solid #d4cdc3' }} 
+                              <img
+                                src={paymentSlipPreview}
+                                alt="Slip preview"
+                                style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '3px', border: '1px solid #d4cdc3' }}
                               />
                               <div>
                                 <div style={{ fontSize: '0.82rem', color: '#121316', fontWeight: 600 }}>{paymentSlipFile?.name || 'Payment_Slip.png'}</div>
@@ -2352,8 +2259,8 @@ export const CheckoutPage = ({
                   <button
                     type="submit"
                     disabled={
-                      isSubmitting || 
-                      (paymentMethod === 'bank' && !loggedInUser) || 
+                      isSubmitting ||
+                      (paymentMethod === 'bank' && !loggedInUser) ||
                       (!isOnlinePayment && !paymentSlipFile)
                     }
                     className="btn-primary-gold checkout-confirm-action-btn"
@@ -2406,7 +2313,7 @@ export const CheckoutPage = ({
               ========================================================================= */}
           <div>
             <div className="checkout-summary-card">
-              
+
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '1.25rem', borderBottom: '1px solid #e5dfd5', paddingBottom: '0.85rem' }}>
                 <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', color: '#121316', margin: 0, fontWeight: 400 }}>
                   Acquisition Ledger
@@ -2429,7 +2336,7 @@ export const CheckoutPage = ({
 
                   return (
                     <div key={idx} className="checkout-summary-item" style={{ alignItems: 'flex-start' }}>
-                      <div 
+                      <div
                         className="checkout-summary-item-img"
                         style={{ width: '56px', height: '68px', cursor: isBespoke ? 'pointer' : 'default', backgroundColor: '#f7f5ef', border: '1px solid #e2ddd5' }}
                         onClick={() => isBespoke && setInspectedBespokeItem(item)}
@@ -2562,8 +2469,8 @@ export const CheckoutPage = ({
                           {appliedVoucher.code}
                         </div>
                         <div style={{ fontSize: '0.68rem', color: '#767982' }}>
-                          {appliedVoucher.discountType === 'percentage' 
-                            ? `${appliedVoucher.discountValue}% Privileged Deduction` 
+                          {appliedVoucher.discountType === 'percentage'
+                            ? `${appliedVoucher.discountValue}% Privileged Deduction`
                             : `LKR ${Number(appliedVoucher.discountValue || 0).toLocaleString()} Off Acquisition`}
                         </div>
                       </div>
@@ -2763,12 +2670,12 @@ export const CheckoutPage = ({
 
       {/* 4-Sides Blueprint Inspection Modal */}
       {inspectedBespokeItem && (
-        <div 
-          className="modal-backdrop" 
+        <div
+          className="modal-backdrop"
           onClick={() => setInspectedBespokeItem(null)}
           style={{ zIndex: 11000, padding: '1.5rem', overflowY: 'auto' }}
         >
-          <div 
+          <div
             className="fitting-dialog"
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: '860px', width: '100%', margin: 'auto', backgroundColor: '#ffffff', border: '1px solid #e2ddd5', borderRadius: '4px', padding: '1.8rem', boxShadow: '0 24px 60px rgba(0,0,0,0.15)' }}
@@ -2787,9 +2694,9 @@ export const CheckoutPage = ({
                 </div>
               </div>
 
-              <button 
-                type="button" 
-                className="modal-close-icon" 
+              <button
+                type="button"
+                className="modal-close-icon"
                 onClick={() => setInspectedBespokeItem(null)}
                 style={{ position: 'static' }}
               >
@@ -2805,7 +2712,7 @@ export const CheckoutPage = ({
                 { key: 'left', label: '3. LEFT SLEEVE', img: inspectedBespokeItem.views?.left || inspectedBespokeItem.image },
                 { key: 'right', label: '4. RIGHT SLEEVE', img: inspectedBespokeItem.views?.right || inspectedBespokeItem.image }
               ].map((panel) => (
-                <div 
+                <div
                   key={panel.key}
                   style={{
                     backgroundColor: '#fbf8f2',
@@ -2816,8 +2723,8 @@ export const CheckoutPage = ({
                   }}
                 >
                   <div style={{ position: 'relative', width: '100%', aspectRatio: '1/1.1', overflow: 'hidden', borderRadius: '2px', backgroundColor: '#ffffff', border: '1px solid #e2ddd5', marginBottom: '6px' }}>
-                    <img 
-                      src={panel.img || '/images/hero_tshirt.webp'} 
+                    <img
+                      src={panel.img || '/images/hero_tshirt.webp'}
                       alt={panel.label}
                       style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
                     />
