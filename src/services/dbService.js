@@ -699,6 +699,64 @@ function resolveItemSku(item, matched) {
   return null;
 }
 
+/**
+ * Public order status lookup by order ID (invoice number).
+ * The server masks phone/email and withholds the street address.
+ * Throws an Error (with a user-readable message and `status`) when the order cannot be found.
+ */
+export async function trackOrderByCode(orderCode) {
+  const code = String(orderCode || '').trim();
+  let res;
+  try {
+    res = await fetch(`${getApiUrl()}/orders/track/${encodeURIComponent(code)}`);
+  } catch {
+    throw new Error('We could not reach the order service. Check your connection and try again.');
+  }
+
+  let json = null;
+  try { json = await res.json(); } catch { /* non-JSON error response */ }
+
+  if (!res.ok || !json?.success || !json.data) {
+    const err = new Error(json?.message || 'We could not look up that order. Please try again.');
+    err.status = res.status;
+    throw err;
+  }
+
+  const d = json.data;
+  return {
+    orderId: d.orderId,
+    status: d.status,
+    createdAt: d.createdAt,
+    orderDate: d.createdAt
+      ? new Date(d.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+      : '',
+    orderTime: d.orderTime || '',
+    paymentMethod: resolvePaymentMethod({
+      payment_method: d.paymentMethod,
+      delivery_address: { specificPaymentMethod: d.specificPaymentMethod, paymentType: d.paymentType }
+    }),
+    trackingNumber: d.trackingNumber || null,
+    customerName: d.customerName,
+    customerPhone: d.customerPhone,
+    customerSecondaryPhone: d.customerSecondaryPhone,
+    customerEmail: d.customerEmail,
+    deliveryCity: d.deliveryCity,
+    deliveryCountry: d.deliveryCountry,
+    items: (d.items || []).map(i => ({
+      ...i,
+      size: cleanSizeCode(i.size || 'M'),
+      selectedSize: cleanSizeCode(i.size || 'M'),
+      priceLKR: parseFloat(i.priceLKR || 0)
+    })),
+    subtotalLKR: Number(d.subtotalLKR || 0),
+    deliveryFeeLKR: Number(d.deliveryFeeLKR || 0),
+    savingsLKR: Number(d.savingsLKR || 0),
+    voucherCode: d.voucherCode || '',
+    voucherDiscountLKR: Number(d.voucherDiscountLKR || 0),
+    grandTotalLKR: Number(d.grandTotalLKR || 0)
+  };
+}
+
 export async function getOrders() {
   const apiUrl = getApiUrl();
 

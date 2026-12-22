@@ -32,6 +32,7 @@ const CheckoutPage = React.lazy(() => import('./components/CheckoutPage').then(m
 const AccountPage = React.lazy(() => import('./components/AccountPage').then(m => ({ default: m.AccountPage })));
 const OrderReviewPortalPage = React.lazy(() => import('./components/OrderReviewPortalPage').then(m => ({ default: m.OrderReviewPortalPage })));
 const ConciergePage = React.lazy(() => import('./components/ConciergePage').then(m => ({ default: m.ConciergePage })));
+const TrackOrderPage = React.lazy(() => import('./components/TrackOrderPage').then(m => ({ default: m.TrackOrderPage })));
 const SearchPage = React.lazy(() => import('./components/SearchPage').then(m => ({ default: m.SearchPage })));
 const CustomLabPage = React.lazy(() => import('./components/CustomLabPage').then(m => ({ default: m.CustomLabPage })));
 const ReturnPolicyPage = React.lazy(() => import('./components/ReturnPolicyPage').then(m => ({ default: m.ReturnPolicyPage })));
@@ -1112,9 +1113,15 @@ const safeSaveCartToLocalStorage = (cart) => {
             path="/concierge" 
             element={<ConciergePage />} 
           />
-          <Route 
-            path="/contact" 
-            element={<ConciergePage />} 
+          <Route
+            path="/contact"
+            element={<ConciergePage />}
+          />
+
+          {/* Public Order Status Lookup (no login required) */}
+          <Route
+            path="/track-order"
+            element={<TrackOrderPage />}
           />
 
           {/* Dedicated Atelier Bespoke Custom Lab Route */}
