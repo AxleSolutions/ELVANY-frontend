@@ -46,6 +46,11 @@ export const Footer = ({ onNavigateToCollection, onNavigateToConcierge, onNaviga
                 </Link>
               </li>
               <li className="footer-link-item">
+                <Link to="/track-order" onClick={() => window.scrollTo(0, 0)}>
+                  Track Your Order
+                </Link>
+              </li>
+              <li className="footer-link-item">
                 <Link to="/privacy-policy" onClick={() => window.scrollTo(0, 0)}>
                   Privacy Policy
                 </Link>

@@ -95,6 +95,13 @@ export async function sendOrderConfirmationReceipt(order, options = {}) {
   const orderDate = order.orderDate || new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const address = order.deliveryAddress?.location || order.customerLocation || 'Address on file';
 
+  // Guests (not logged in) have no account to open, so they get a "Track Your Order" link instead
+  const isGuest = options.isGuest ?? order.isGuestOrder === true;
+  const siteUrl = 'https://elvany.vercel.app';
+  const orderLinkHref = isGuest ? `${siteUrl}/track-order?orderId=${encodeURIComponent(orderId)}` : `${siteUrl}/account`;
+  const orderLinkLabel = isGuest ? 'Track Your Order' : 'View Order in Atelier Account';
+  const trackHintText = isGuest ? 'Track your order anytime using your order ID' : 'Track your parcel dispatch anytime from your account';
+
   // Automatically generate official PDF invoice attachment if not pre-passed
   let pdfAttachment = null;
   try {
@@ -271,7 +278,7 @@ export async function sendOrderConfirmationReceipt(order, options = {}) {
                 </div>
                 <div style="color: #ffffff;">${address}</div>
                 <div style="margin-top: 10px; font-size: 11px; color: #71717a;">
-                  Standard Atelier courier dispatch arrives within 2 to 4 business days. Track your parcel dispatch anytime from your account or reply to this email for assistance.
+                  Standard Atelier courier dispatch arrives within 2 to 4 business days. ${trackHintText} or reply to this email for assistance.
                 </div>
               </div>
             </td>
@@ -283,8 +290,8 @@ export async function sendOrderConfirmationReceipt(order, options = {}) {
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td style="background-color: #ffffff; border-radius: 2px;">
-                    <a href="https://elvany.vercel.app/account" target="_blank" style="display: inline-block; padding: 12px 28px; font-size: 11px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: #000000; text-decoration: none;">
-                      View Order in Atelier Account &rarr;
+                    <a href="${orderLinkHref}" target="_blank" style="display: inline-block; padding: 12px 28px; font-size: 11px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: #000000; text-decoration: none;">
+                      ${orderLinkLabel} &rarr;
                     </a>
                   </td>
                 </tr>

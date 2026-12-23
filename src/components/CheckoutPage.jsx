@@ -555,6 +555,8 @@ export const CheckoutPage = ({
 
       const newOrder = {
         orderId,
+        // Used by the confirmation email: guests get a "Track Your Order" link instead of the account link
+        isGuestOrder: !isLoggedIn,
         customerName: `${firstName} ${lastName}`.trim(),
         customerEmail: email,
         customerPhone: phone,
