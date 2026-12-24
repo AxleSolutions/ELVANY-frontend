@@ -224,7 +224,7 @@ export const CheckoutPage = ({
   };
 
   // Form State - Step 2: Payment Method (Card, Koko BNPL, QR, or Bank Transfer)
-  const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'koko' | 'qr' | 'bank'
+  const [paymentMethod, setPaymentMethod] = useState('qr'); // 'card' | 'koko' | 'qr' | 'bank'
   const [paymentSlipFile, setPaymentSlipFile] = useState(null);
   const [paymentSlipPreview, setPaymentSlipPreview] = useState(null);
   const [slipUploadError, setSlipUploadError] = useState(false);
@@ -1733,6 +1733,24 @@ export const CheckoutPage = ({
 
                   {/* Payment Tabs: Card, Koko BNPL, LankaQR, and Bank Transfer with Authentic Vector Logos */}
                   <div className="checkout-payment-tabs">
+
+                    {/* LankaQR / Direct QR Option */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod('qr');
+                        setCardPaymentError(null);
+                      }}
+                      className={`checkout-payment-tab-btn ${paymentMethod === 'qr' ? 'active' : ''}`}
+                    >
+                      <div className="checkout-payment-tab-logo">
+                        <LankaQrLogo />
+                      </div>
+                      <span className="checkout-payment-tab-label">
+                        LANKAQR TRANSFER
+                      </span>
+                    </button>
+
                     {/* Credit / Debit Card (PayHere) */}
                     <button
                       type="button"
@@ -1766,23 +1784,6 @@ export const CheckoutPage = ({
                       </div>
                       <span className="checkout-payment-tab-label">
                         3X INSTALMENTS
-                      </span>
-                    </button>
-
-                    {/* LankaQR / Direct QR Option */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentMethod('qr');
-                        setCardPaymentError(null);
-                      }}
-                      className={`checkout-payment-tab-btn ${paymentMethod === 'qr' ? 'active' : ''}`}
-                    >
-                      <div className="checkout-payment-tab-logo">
-                        <LankaQrLogo />
-                      </div>
-                      <span className="checkout-payment-tab-label">
-                        LANKAQR TRANSFER
                       </span>
                     </button>
 
