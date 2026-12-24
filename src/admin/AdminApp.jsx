@@ -36,6 +36,7 @@ import {
   toggleProductStatus,
   saveOffer,
   toggleOfferStatus,
+  togglePromotionsSection,
   deleteOffer,
   getReviews,
   updateReviewStatus,
@@ -423,6 +424,7 @@ export const AdminApp = ({
       if (onUpdateOffers) onUpdateOffers(nextOffers);
     } catch (err) {
       console.warn('Database offer save error:', err);
+      showToast(err?.message || 'Offer could not be saved.');
     }
   };
 
@@ -434,6 +436,26 @@ export const AdminApp = ({
     if (onUpdateOffers) onUpdateOffers(nextOffers);
     showToast(`Offer visibility set to: ${nextState ? 'Active (Live)' : 'Hidden'}`);
     await toggleOfferStatus(offerId, nextState);
+  };
+
+  // Shows/hides one offer in the storefront Promotions slideshow only (product-card discounts untouched)
+  const handleTogglePromotionsSection = async (offerId) => {
+    const target = localOffers.find(o => o.id === offerId);
+    const prevState = target?.showInPromotions !== false;
+    const nextState = !prevState;
+    const apply = (state) => {
+      const next = localOffers.map(o => o.id === offerId ? { ...o, showInPromotions: state } : o);
+      setLocalOffers(next);
+      if (onUpdateOffers) onUpdateOffers(next);
+    };
+    apply(nextState);
+    try {
+      await togglePromotionsSection(offerId, nextState);
+      showToast(nextState ? 'Offer now shown in the Promotions section.' : 'Offer hidden from the Promotions section (product discounts unchanged).');
+    } catch (err) {
+      apply(prevState);
+      showToast(err?.message || 'Could not update the Promotions section.');
+    }
   };
 
   const handleDeleteOffer = async (offerId) => {
@@ -969,6 +991,7 @@ export const AdminApp = ({
                   offers={localOffers}
                   onOpenModal={handleOpenOfferModal}
                   onToggleOfferStatus={handleToggleOfferStatus}
+                  onTogglePromotionsSection={handleTogglePromotionsSection}
                   onDeleteOffer={handleDeleteOffer}
                 />
               )}
@@ -1080,6 +1103,7 @@ export const AdminApp = ({
         offer={editingOffer}
         onSave={handleSaveOffer}
         products={products}
+        offers={localOffers}
       />
 
 

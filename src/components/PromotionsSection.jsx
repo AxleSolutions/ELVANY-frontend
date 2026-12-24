@@ -24,6 +24,8 @@ export const PromotionsSection = ({
   const activeOffers = offers.filter((o) => {
     if (!o) return false;
     if (o.isActive === false || o.is_active === false) return false;
+    // Admin can hide an offer from this slideshow only; its product-card discount stays live
+    if (o.showInPromotions === false) return false;
     const expiry = o.endsAt || o.expires_at || o.expiresAt;
     if (expiry) {
       const expTime = new Date(expiry).getTime();
@@ -157,8 +159,8 @@ export const PromotionsSection = ({
             }}
           >
             {activeOffers.map((offer) => {
-              const origPrice = offer.originalPriceLKR || 18500;
-              const offerPrice = offer.offerPriceLKR || 15500;
+              const origPrice = Number(offer.originalPriceLKR) || 0;
+              const offerPrice = Number(offer.offerPriceLKR) || 0;
               const savingsAmount = origPrice - offerPrice;
               const percentOff = origPrice > 0 ? Math.round((savingsAmount / origPrice) * 100) : 0;
 

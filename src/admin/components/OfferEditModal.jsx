@@ -1,7 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Save, Sparkles, Tag, Gift, Percent, Image, DollarSign, Clock, Calendar, Flame } from 'lucide-react';
 
-export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [] }) => {
+export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], offers = [] }) => {
+  // Kept in a ref so a background offers refresh can't reset the form mid-edit
+  const offersRef = useRef(offers);
+  offersRef.current = offers;
+  const takenProductIds = (excludeOfferId) => new Set(
+    (offersRef.current || [])
+      .filter(o => o.productId && (!excludeOfferId || o.id !== excludeOfferId))
+      .map(o => String(o.productId))
+  );
   const [formData, setFormData] = useState({
     id: null,
     productId: null,
@@ -11,8 +19,8 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [] }
     title: '',
     subtitle: '',
     code: '',
-    originalPriceLKR: 18500,
-    offerPriceLKR: 15500,
+    originalPriceLKR: 0,
+    offerPriceLKR: 0,
     discountTag: 'SAVE LKR 3,000',
     soldUnits: 13,
     remainingUnits: 12,
@@ -84,9 +92,10 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [] }
         setDurationDays('2');
       }
     } else {
-      const defaultProd = products[0] || null;
-      const defOrigPrice = defaultProd ? (defaultProd.originalPriceLKR || defaultProd.priceLKR || 18500) : 18500;
-      const defOfferPrice = defaultProd ? Math.max(0, defOrigPrice - 3000) : 15500;
+      const taken = takenProductIds(null);
+      const defaultProd = products.find(p => !taken.has(String(p.id))) || null;
+      const defOrigPrice = defaultProd ? (defaultProd.originalPriceLKR || defaultProd.priceLKR || 0) : 0;
+      const defOfferPrice = defaultProd ? Math.max(0, defOrigPrice - 3000) : 0;
       const defSizes = defaultProd?.sizes?.length > 0 ? defaultProd.sizes : ['XS', 'S', 'M', 'L', 'XL', '2XL'];
       const defaultExpiry = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -98,7 +107,7 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [] }
         badge: 'SPECIAL PRIVILEGE',
         title: 'Signature Atelier Privilege Drop',
         subtitle: defaultProd?.subtitle || defaultProd?.description || 'Durable comfort knit finished with double-needle bound collar. Limited batch allocation.',
-        code: 'ATELIERVIP',
+        code: `ELVANY-${Date.now().toString().slice(-6)}`,
         originalPriceLKR: defOrigPrice,
         offerPriceLKR: defOfferPrice,
         discountTag: `SAVE LKR ${(defOrigPrice - defOfferPrice).toLocaleString()}`,
@@ -118,8 +127,12 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [] }
   const handleSelectProduct = (selectedProductId) => {
     const selected = products.find(p => p.id === selectedProductId);
     if (!selected) return;
+    if (takenProductIds(formData.id).has(String(selected.id))) {
+      window.alert('This garment already has an offer. Edit that offer instead of creating another one.');
+      return;
+    }
 
-    const origPrice = selected.originalPriceLKR || selected.priceLKR || 18500;
+    const origPrice = selected.originalPriceLKR || selected.priceLKR || 0;
     const offerPrice = Math.max(0, origPrice - 3000);
     const sizes = selected.sizes?.length > 0 ? selected.sizes : ['XS', 'S', 'M', 'L', 'XL', '2XL'];
 
@@ -156,6 +169,14 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [] }
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.title && !formData.productName) return;
+    if (formData.productId && takenProductIds(formData.id).has(String(formData.productId))) {
+      window.alert('This garment already has an offer. Edit that offer instead.');
+      return;
+    }
+    if (!(Number(formData.originalPriceLKR) > 0) || !(Number(formData.offerPriceLKR) >= 0) || Number(formData.offerPriceLKR) > Number(formData.originalPriceLKR)) {
+      window.alert('Enter an original price and a lower offer price before saving.');
+      return;
+    }
 
     // Parse comma separated sizes
     const parsedSizes = formData.sizesText
@@ -228,8 +249,8 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [] }
                 >
                   <option value="">-- Custom Atelier Offer --</option>
                   {products.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.title || p.name} (LKR {(p.originalPriceLKR || p.priceLKR || 18500).toLocaleString()})
+                    <option key={p.id} value={p.id} disabled={takenProductIds(formData.id).has(String(p.id))}>
+                      {takenProductIds(formData.id).has(String(p.id)) ? '[Offer exists] ' : ''}{p.title || p.name} (LKR {(p.originalPriceLKR || p.priceLKR || 0).toLocaleString()})
                     </option>
                   ))}
                 </select>

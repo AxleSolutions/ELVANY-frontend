@@ -247,7 +247,7 @@ const ProductDetailPageInner = ({
   ) : null;
 
   const isOfferActive = Boolean(activeOffer);
-  const effectivePrice = isOfferActive ? (Number(activeOffer.offerPriceLKR) || 15500) : (Number(product?.priceLKR || product?.price || product?.base_price_lkr) || 18500);
+  const effectivePrice = isOfferActive ? (Number(activeOffer.offerPriceLKR) || Number(product?.priceLKR || product?.price || product?.base_price_lkr) || 0) : (Number(product?.priceLKR || product?.price || product?.base_price_lkr) || 18500);
   const originalPrice = isOfferActive ? (Number(activeOffer.originalPriceLKR || product?.originalPriceLKR || product?.priceLKR || product?.base_price_lkr) || 18500) : null;
   const savings = isOfferActive ? Math.max(0, (originalPrice || 0) - (effectivePrice || 0)) : 0;
 

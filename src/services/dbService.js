@@ -1413,30 +1413,35 @@ export async function updateProductStock(productId, inventoryMap) {
 
 export function parseBadgeAllocation(rawBadge) {
   if (!rawBadge || typeof rawBadge !== 'string') {
-    return { cleanBadge: 'SPECIAL PRIVILEGE', soldUnits: null, remainingUnits: null, totalAllocation: null };
+    return { cleanBadge: 'SPECIAL PRIVILEGE', soldUnits: null, remainingUnits: null, totalAllocation: null, originalPriceLKR: null, offerPriceLKR: null };
   }
-  const match = rawBadge.match(/\s*\[ALLOC:(\d+)\/(\d+)\/(\d+)\]\s*$/i);
+  const match = rawBadge.match(/\s*\[ALLOC:(\d+)\/(\d+)\/(\d+)(?:\/(\d+)\/(\d+))?\]\s*$/i);
   if (match) {
     const sold = parseInt(match[1], 10);
     const remain = parseInt(match[2], 10);
     const total = parseInt(match[3], 10);
-    const cleanBadge = rawBadge.replace(/\s*\[ALLOC:\d+\/\d+\/\d+\]\s*$/i, '').trim() || 'SPECIAL PRIVILEGE';
+    const cleanBadge = rawBadge.replace(/\s*\[ALLOC:\d+\/\d+\/\d+(?:\/\d+\/\d+)?\]\s*$/i, '').trim() || 'SPECIAL PRIVILEGE';
     return {
       cleanBadge,
       soldUnits: isNaN(sold) ? null : sold,
       remainingUnits: isNaN(remain) ? null : remain,
-      totalAllocation: isNaN(total) ? null : total
+      totalAllocation: isNaN(total) ? null : total,
+      originalPriceLKR: match[4] !== undefined ? parseInt(match[4], 10) : null,
+      offerPriceLKR: match[5] !== undefined ? parseInt(match[5], 10) : null
     };
   }
-  return { cleanBadge: rawBadge.trim(), soldUnits: null, remainingUnits: null, totalAllocation: null };
+  return { cleanBadge: rawBadge.trim(), soldUnits: null, remainingUnits: null, totalAllocation: null, originalPriceLKR: null, offerPriceLKR: null };
 }
 
-export function formatBadgeWithAllocation(cleanBadge, soldUnits, remainingUnits, totalAllocation) {
-  const base = (cleanBadge || 'SPECIAL PRIVILEGE').replace(/\s*\[ALLOC:\d+\/\d+\/\d+\]\s*$/i, '').trim();
+export function formatBadgeWithAllocation(cleanBadge, soldUnits, remainingUnits, totalAllocation, originalPrice = null, offerPrice = null) {
+  const base = (cleanBadge || 'SPECIAL PRIVILEGE').replace(/\s*\[ALLOC:\d+\/\d+\/\d+(?:\/\d+\/\d+)?\]\s*$/i, '').trim();
   const sold = Math.max(0, parseInt(soldUnits, 10) || 0);
   const remain = Math.max(0, parseInt(remainingUnits, 10) || 0);
   const total = Math.max(sold + remain, parseInt(totalAllocation, 10) || (sold + remain) || 25);
-  const tag = ` [ALLOC:${sold}/${remain}/${total}]`;
+  // Price snapshot lets offers without a linked catalog product keep their own prices
+  const hasPrices = Number.isFinite(Number(originalPrice)) && Number.isFinite(Number(offerPrice)) && originalPrice !== null && offerPrice !== null;
+  const priceSuffix = hasPrices ? `/${Math.round(Number(originalPrice))}/${Math.round(Number(offerPrice))}` : '';
+  const tag = ` [ALLOC:${sold}/${remain}/${total}${priceSuffix}]`;
   if ((base.length + tag.length) > 80) {
     const truncatedBase = base.slice(0, 80 - tag.length);
     return `${truncatedBase}${tag}`;
@@ -1483,17 +1488,25 @@ function mapPromotionToOffer(p, productsMap = {}) {
     : null;
 
   const linkedProduct = productId ? productsMap[productId] : null;
-  const fallbackProduct = Object.values(productsMap)[0] || null;
-  const targetProduct = linkedProduct || fallbackProduct;
+  const targetProduct = linkedProduct || null;
 
-  const originalPrice = targetProduct 
-    ? (targetProduct.originalPriceLKR || targetProduct.priceLKR || targetProduct.original_price_lkr || targetProduct.base_price_lkr || 18500)
-    : 18500;
+  // Price comes from the linked product, else from the snapshot saved with the offer. Never invent one.
+  const alloc0 = parseBadgeAllocation(p.badge_label);
+  const productPrice = targetProduct
+    ? parseFloat(targetProduct.originalPriceLKR || targetProduct.priceLKR || targetProduct.original_price_lkr || targetProduct.base_price_lkr)
+    : NaN;
+  const originalPrice = Number.isFinite(productPrice) ? productPrice : alloc0.originalPriceLKR;
 
-  const discountVal = parseFloat(p.discount_value || 3000);
-  const offerPrice = p.discount_type === 'percentage'
-    ? Math.round(originalPrice * (1 - discountVal / 100))
-    : Math.max(0, originalPrice - discountVal);
+  const parsedDiscount = parseFloat(p.discount_value);
+  const discountVal = Number.isFinite(parsedDiscount) ? parsedDiscount : 0;
+  let offerPrice = null;
+  if (originalPrice !== null && Number.isFinite(productPrice)) {
+    offerPrice = p.discount_type === 'percentage'
+      ? Math.round(originalPrice * (1 - discountVal / 100))
+      : Math.max(0, originalPrice - discountVal);
+  } else if (alloc0.offerPriceLKR !== null) {
+    offerPrice = alloc0.offerPriceLKR;
+  }
 
   const defaultVariant = targetProduct?.product_variants?.find(v => v.is_default) || targetProduct?.product_variants?.[0];
   const galleryImage = targetProduct?.image || targetProduct?.images?.[0] || defaultVariant?.gallery_images?.[0] || '/images/hero_tshirt.webp';
@@ -1546,8 +1559,8 @@ function mapPromotionToOffer(p, productsMap = {}) {
     productImage: galleryImage,
     subtitle: targetProduct?.subtitle || targetProduct?.description || p.badge_label || 'Exclusive Atelier privilege allocation.',
     category: targetProduct?.category || 'heavyweight-tees',
-    originalPriceLKR: parseFloat(originalPrice),
-    offerPriceLKR: parseFloat(offerPrice),
+    originalPriceLKR: originalPrice,
+    offerPriceLKR: offerPrice,
     discountTag: p.discount_type === 'percentage' 
       ? `SAVE ${discountVal}%` 
       : `SAVE LKR ${discountVal.toLocaleString()}`,
@@ -1559,6 +1572,8 @@ function mapPromotionToOffer(p, productsMap = {}) {
     soldUnits,
     availableSizes: sizes,
     isActive: p.is_active !== false,
+    // Controls only the Promotions slideshow; product-card offer prices still follow isActive
+    showInPromotions: p.show_in_promotions !== false,
     endsAt: p.expires_at || p.ends_at || p.endsAt || null,
     expiresAt: p.expires_at || p.ends_at || p.endsAt || null,
     createdAt: p.created_at
@@ -1642,11 +1657,18 @@ export async function getOffers() {
 }
 
 export async function saveOffer(offerData) {
-  const originalPrice = parseFloat(offerData.originalPriceLKR || 18500);
-  const offerPrice = parseFloat(offerData.offerPriceLKR || 15500);
-  const discountVal = offerData.discountValue !== undefined 
-    ? parseFloat(offerData.discountValue) 
-    : Math.max(0, originalPrice - offerPrice);
+  const originalPrice = parseFloat(offerData.originalPriceLKR);
+  const offerPrice = parseFloat(offerData.offerPriceLKR);
+  if (!Number.isFinite(originalPrice) || !Number.isFinite(offerPrice) || originalPrice <= 0 || offerPrice < 0) {
+    throw new Error('Enter a valid original price and offer price before saving the offer.');
+  }
+  const hasPrices = offerData.originalPriceLKR !== undefined && offerData.offerPriceLKR !== undefined;
+  // Prices typed in the admin form are the source of truth; a stale discountValue must not override them
+  const discountVal = (offerData.discountType === 'percentage' && offerData.discountValue !== undefined)
+    ? parseFloat(offerData.discountValue)
+    : (hasPrices || offerData.discountValue === undefined
+        ? Math.max(0, originalPrice - offerPrice)
+        : parseFloat(offerData.discountValue));
 
   const appliedProducts = offerData.productId ? [offerData.productId] : [];
 
@@ -1671,9 +1693,9 @@ export async function saveOffer(offerData) {
   const isCurrentlyActive = isOfferActive(offerToValidate);
 
   const cleanBadge = (offerData.badge || 'SPECIAL PRIVILEGE').trim();
-  const encodedBadge = formatBadgeWithAllocation(cleanBadge, soldUnits, remainingUnits, totalAllocation);
+  const encodedBadge = formatBadgeWithAllocation(cleanBadge, soldUnits, remainingUnits, totalAllocation, originalPrice, offerPrice);
 
-  const promotionCode = (offerData.code || `ELVANY-${Date.now().toString().slice(-4)}`).toUpperCase().trim();
+  let promotionCode = (offerData.code || `ELVANY-${Date.now().toString().slice(-6)}`).toUpperCase().trim();
 
   const promotionPayload = {
     code: promotionCode,
@@ -1687,17 +1709,39 @@ export async function saveOffer(offerData) {
     expires_at: offerData.endsAt || offerData.expiresAt || null
   };
 
-  let targetId = isUuid(offerData.id) ? offerData.id : null;
+  const targetId = isUuid(offerData.id) ? offerData.id : null;
 
+  // One offer per garment. Checked through the backend (server key) because the browser's
+  // anon key can't read the promotions table, so a direct Supabase check would always pass.
+  if (offerData.productId) {
+    try {
+      const res = await fetch(`${getApiUrl()}/offers`);
+      if (res.ok) {
+        const json = await res.json();
+        const dup = (json.data || []).find(o =>
+          String(o.productId) === String(offerData.productId) && (!targetId || String(o.id) !== String(targetId))
+        );
+        if (dup) throw new Error('This garment already has an offer. Edit the existing offer instead.');
+      }
+    } catch (err) {
+      if (String(err?.message || '').startsWith('This garment')) throw err;
+    }
+  }
+
+  // A new offer must never overwrite another offer that happens to share its code:
+  // make the code unique instead of reusing the existing row.
   if (!targetId && isSupabaseConfigured && supabase) {
     try {
-      const { data: existingPromo } = await supabase
+      const { data: clashes } = await supabase
         .from('promotions')
-        .select('id')
-        .eq('code', promotionCode)
-        .maybeSingle();
-      if (existingPromo?.id) {
-        targetId = existingPromo.id;
+        .select('code')
+        .ilike('code', `${promotionCode}%`);
+      const taken = new Set((clashes || []).map(r => String(r.code).toUpperCase()));
+      if (taken.has(promotionCode)) {
+        let n = 2;
+        while (taken.has(`${promotionCode}-${n}`)) n++;
+        promotionCode = `${promotionCode}-${n}`;
+        promotionPayload.code = promotionCode;
       }
     } catch {}
   }
@@ -1798,12 +1842,19 @@ export async function saveOffer(offerData) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(finalSaved)
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
-      const data = await res.json();
       finalSaved = { ...finalSaved, ...(data.data || {}) };
+    } else if (data?.message) {
+      throw new Error(data.message);
     }
   } catch (apiErr) {
     console.warn('API save offer error:', apiErr);
+    if (String(apiErr?.message || '').startsWith('This garment')) throw apiErr;
+  }
+
+  if (!isUuid(finalSaved.id)) {
+    throw new Error('Offer could not be saved to the database.');
   }
 
   if (offerData.productId) {
@@ -2013,6 +2064,26 @@ export async function toggleOfferStatus(offerId, nextActiveState) {
   } catch {}
 
   return { offerId, isActive: nextActiveState };
+}
+
+/**
+ * Shows or hides one offer in the Promotions slideshow only.
+ * Does not touch is_active, so the offer's price stays visible on product cards.
+ * Requires a boolean column `show_in_promotions` on the `promotions` table (default true).
+ */
+export async function togglePromotionsSection(offerId, nextShowState) {
+  // Goes through the backend (server-side key) so it isn't blocked by anon-key row-level security
+  const res = await fetch(`${getApiUrl()}/offers/${encodeURIComponent(offerId)}/promotions-section`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ showInPromotions: nextShowState })
+  });
+  let json = null;
+  try { json = await res.json(); } catch {}
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.message || `Could not update the Promotions section setting (HTTP ${res.status}).`);
+  }
+  return { offerId, showInPromotions: nextShowState };
 }
 
 export async function deleteOffer(offerId) {
