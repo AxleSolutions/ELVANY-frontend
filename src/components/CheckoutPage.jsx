@@ -39,7 +39,7 @@ import {
 import { downloadImageFile } from '../lib/bespokeMockupGenerator';
 import { downloadOrderInvoice } from '../lib/orderInvoiceGenerator';
 import { validateClientEmail } from '../lib/emailValidator';
-import { validateVoucher, redeemVoucher, getVoucherRateLimitStatus, recordOfferPurchases } from '../services/dbService';
+import { validateVoucher, getVoucherEligibleSubtotal, redeemVoucher, getVoucherRateLimitStatus, recordOfferPurchases } from '../services/dbService';
 import {
   getPayHereParameters,
   launchPayHerePayment,
@@ -349,10 +349,13 @@ export const CheckoutPage = ({
   // Atelier Single-Use Voucher Discount Calculation
   let voucherDiscount = 0;
   if (appliedVoucher) {
+    const voucherBase = appliedVoucher.excludeDiscountedItems
+      ? getVoucherEligibleSubtotal(appliedVoucher, cart.map(i => ({ unitPrice: getPrice(i), originalPrice: getOriginalPrice(i), qty: i.qty })))
+      : subtotal;
     if (appliedVoucher.discountType === 'percentage') {
-      voucherDiscount = Math.round((subtotal * (Number(appliedVoucher.discountValue) || 0)) / 100);
+      voucherDiscount = Math.round((voucherBase * (Number(appliedVoucher.discountValue) || 0)) / 100);
     } else {
-      voucherDiscount = Math.min(subtotal, Math.round(Number(appliedVoucher.discountValue) || 0));
+      voucherDiscount = Math.min(voucherBase, Math.round(Number(appliedVoucher.discountValue) || 0));
     }
   }
   const discountedSubtotal = Math.max(0, subtotal - voucherDiscount);
@@ -380,7 +383,7 @@ export const CheckoutPage = ({
     setVoucherError('');
     setIsCheckingVoucher(true);
     try {
-      const res = await validateVoucher(cleanCode, subtotal, email);
+      const res = await validateVoucher(cleanCode, subtotal, email, cart.map(i => ({ unitPrice: getPrice(i), originalPrice: getOriginalPrice(i), qty: i.qty })));
       const updatedThrottle = getVoucherRateLimitStatus();
       setRateLimitLock(updatedThrottle);
 

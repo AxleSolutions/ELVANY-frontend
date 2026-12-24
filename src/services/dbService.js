@@ -2984,6 +2984,18 @@ export async function updateBespokeDesign(idOrCode, updateFields = {}) {
  * Strips all spaces, dashes, punctuation, and converts to uppercase.
  * Example: "elv-8k3p-4x2w" -> "ELV8K3P4X2W", "ELV 8K3P 4X2W" -> "ELV8K3P4X2W"
  */
+/** Subtotal of items eligible for a voucher; skips already-discounted items when the voucher excludes them. */
+export const getVoucherEligibleSubtotal = (voucher, items = []) => {
+  const list = Array.isArray(items) ? items : [];
+  return list.reduce((sum, it) => {
+    const qty = it.qty || 1;
+    const unit = Number(it.unitPrice) || 0;
+    const orig = Number(it.originalPrice) || unit;
+    if (voucher?.excludeDiscountedItems && orig > unit) return sum;
+    return sum + unit * qty;
+  }, 0);
+};
+
 export const isReusableVoucher = (v) => v?.voucherType === 'reusable';
 
 /** A voucher is redeemed (exhausted) only if single-use; reusable codes never exhaust. */
@@ -3086,6 +3098,7 @@ export async function getVouchers() {
             discountValue: parseFloat(p.discount_value || 0),
             minOrderAmount: parseFloat(p.min_order_amount_lkr || 0),
             voucherType,
+            excludeDiscountedItems: Boolean(extra.excludeDiscountedItems),
             maxUses: parseInt(extra.maxUses || 1, 10),
             usedCount: parseInt(extra.usedCount || (isUsed ? 1 : 0), 10),
             isUsed,
@@ -3125,6 +3138,7 @@ export async function saveVoucher(voucherData) {
   const discountValue = Math.max(0, parseFloat(voucherData.discountValue || 0));
   const minOrderAmount = Math.max(0, parseFloat(voucherData.minOrderAmount || 0));
   const voucherType = voucherData.voucherType === 'reusable' ? 'reusable' : 'single';
+  const excludeDiscountedItems = Boolean(voucherData.excludeDiscountedItems);
   const maxUses = Math.max(1, parseInt(voucherData.maxUses || 1, 10));
   const isUsed = voucherType === 'reusable' ? false : Boolean(voucherData.isUsed);
   const usedCount = parseInt(voucherData.usedCount || (isUsed ? 1 : 0), 10);
@@ -3146,6 +3160,7 @@ export async function saveVoucher(voucherData) {
     discountValue,
     minOrderAmount,
     voucherType,
+    excludeDiscountedItems,
     maxUses,
     usedCount,
     isUsed,
@@ -3206,6 +3221,7 @@ export async function saveVoucher(voucherData) {
       const extraPayload = {
         discountType,
         voucherType,
+        excludeDiscountedItems,
         maxUses,
         usedCount,
         isUsed,
@@ -3387,7 +3403,7 @@ export function resetVoucherRateLimit() {
  * Enforces single-use status, minimum order requirement, active expiration,
  * anti-brute force attempt lockout, and recipient email binding.
  */
-export async function validateVoucher(inputCode, orderSubtotal = 0, customerEmail = '') {
+export async function validateVoucher(inputCode, orderSubtotal = 0, customerEmail = '', cartItems = null) {
   // 1. Rate Limit & Cooldown Check
   const rateLimit = getVoucherRateLimitStatus();
   if (rateLimit.isLocked) {
@@ -3481,6 +3497,15 @@ export async function validateVoucher(inputCode, orderSubtotal = 0, customerEmai
     recordVoucherFailedAttempt();
     const usedDetail = voucher.usedByOrderId ? ` on order #${voucher.usedByOrderId}` : '';
     return { valid: false, error: `Voucher "${cleanCode}" has already been redeemed${usedDetail} (Single-use only).` };
+  }
+
+  // Voucher can't be combined with already-discounted items
+  if (voucher.excludeDiscountedItems && Array.isArray(cartItems)) {
+    const eligible = getVoucherEligibleSubtotal(voucher, cartItems);
+    if (eligible <= 0) {
+      return { valid: false, error: `Voucher "${cleanCode}" can't be used on items that already have a discount. Your cart has no full-price items.` };
+    }
+    orderSubtotal = eligible;
   }
 
   // Check minimum order amount threshold
