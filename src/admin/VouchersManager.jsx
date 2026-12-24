@@ -21,7 +21,7 @@ import {
   Percent,
   Calendar
 } from 'lucide-react';
-import { saveVoucher, deleteVoucher } from '../services/dbService';
+import { saveVoucher, deleteVoucher, isVoucherRedeemed } from '../services/dbService';
 
 export const VouchersManager = ({ 
   vouchers = [], 
@@ -32,10 +32,14 @@ export const VouchersManager = ({
   const [statusFilter, setStatusFilter] = useState('all'); // all, active, redeemed, expired
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(null);
+  const [expandedUsageCode, setExpandedUsageCode] = useState(null);
+  const [usageSearch, setUsageSearch] = useState('');
+  const [usageShowAll, setUsageShowAll] = useState(false);
 
   // Form State for Voucher Generation
   const [formData, setFormData] = useState({
     code: '',
+    voucherType: 'single', // 'single' (one-time) or 'reusable' (anyone, any time until expiry)
     discountType: 'fixed', // 'fixed' (LKR) or 'percentage'
     discountValue: 3000,
     minOrderAmount: 0,
@@ -71,6 +75,7 @@ export const VouchersManager = ({
   const handleOpenCreateModal = () => {
     setFormData({
       code: generateRandomCode('ELV'),
+      voucherType: 'single',
       discountType: 'fixed',
       discountValue: 3000,
       minOrderAmount: 0,
@@ -106,10 +111,11 @@ export const VouchersManager = ({
 
     const newVoucher = {
       code: cleanCode,
+      voucherType: formData.voucherType,
       discountType: formData.discountType,
       discountValue: parseFloat(formData.discountValue || 0),
       minOrderAmount: parseFloat(formData.minOrderAmount || 0),
-      maxUses: parseInt(formData.maxUses || 1, 10),
+      maxUses: 1,
       isUsed: false,
       usedCount: 0,
       isActive: true,
@@ -157,8 +163,8 @@ export const VouchersManager = ({
 
   // Metrics computation
   const totalCount = vouchers.length;
-  const activeUnused = vouchers.filter(v => v.isActive && !v.isUsed && (!v.expiresAt || new Date(v.expiresAt).getTime() > Date.now()));
-  const redeemedVouchers = vouchers.filter(v => v.isUsed || (v.usedCount >= (v.maxUses || 1)));
+  const activeUnused = vouchers.filter(v => v.isActive && !isVoucherRedeemed(v) && (!v.expiresAt || new Date(v.expiresAt).getTime() > Date.now()));
+  const redeemedVouchers = vouchers.filter(isVoucherRedeemed);
   const totalValueIssuedLKR = vouchers.reduce((acc, v) => {
     if (v.discountType === 'fixed') return acc + (v.discountValue || 0);
     return acc;
@@ -174,7 +180,7 @@ export const VouchersManager = ({
     const matchesSearch = !query || codeMatch || nameMatch || emailMatch || notesMatch;
 
     const isExpired = v.expiresAt && new Date(v.expiresAt).getTime() < Date.now();
-    const isRedeemed = v.isUsed || (v.usedCount >= (v.maxUses || 1));
+    const isRedeemed = isVoucherRedeemed(v);
 
     if (statusFilter === 'active') {
       return matchesSearch && v.isActive && !isRedeemed && !isExpired;
@@ -332,7 +338,8 @@ export const VouchersManager = ({
             ) : (
               filteredVouchers.map((v) => {
                 const isExpired = v.expiresAt && new Date(v.expiresAt).getTime() < Date.now();
-                const isRedeemed = v.isUsed || (v.usedCount >= (v.maxUses || 1));
+                const isRedeemed = isVoucherRedeemed(v);
+                const isReusable = v.voucherType === 'reusable';
                 const isCopied = copiedCode === v.code;
 
                 return (
@@ -384,6 +391,11 @@ export const VouchersManager = ({
                       <div style={{ fontSize: '0.8rem', color: '#121316', fontWeight: 600 }}>
                         {v.recipientName || v.recipientEmail || 'Open Patron Voucher'}
                       </div>
+                      {v.recipientName && v.recipientEmail && (
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-light-secondary)', marginTop: '2px' }}>
+                          {v.recipientEmail}
+                        </div>
+                      )}
                       {v.notes && (
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-light-muted)', fontStyle: 'italic', marginTop: '2px' }}>
                           "{v.notes}"
@@ -459,8 +471,62 @@ export const VouchersManager = ({
                           letterSpacing: '0.04em'
                         }}>
                           <CheckCircle2 size={10} />
-                          <span>ACTIVE (SINGLE-USE)</span>
+                          <span>{isReusable ? `ACTIVE (REUSABLE${v.usedCount ? ` • ${v.usedCount} USED` : ''})` : 'ACTIVE (SINGLE-USE)'}</span>
                         </span>
+                      )}
+                      {isReusable && (v.usageLog?.length > 0 || v.usedCount > 0) && (
+                        <div style={{ marginTop: '4px' }}>
+                          <button
+                            type="button"
+                            onClick={() => { setExpandedUsageCode(expandedUsageCode === v.code ? null : v.code); setUsageSearch(''); setUsageShowAll(false); }}
+                            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '0.7rem', color: 'var(--gold-bright)', fontWeight: 700, textDecoration: 'underline' }}
+                          >
+                            {expandedUsageCode === v.code ? 'Hide orders' : `View ${Math.max(v.usageLog?.length || 0, v.usedCount || 0)} order${Math.max(v.usageLog?.length || 0, v.usedCount || 0) === 1 ? '' : 's'}`}
+                          </button>
+                          {expandedUsageCode === v.code && (
+                            (() => {
+                              const log = [...(v.usageLog || [])].reverse();
+                              const q = usageSearch.trim().toLowerCase();
+                              const matches = q ? log.filter(u => `${u.orderId || ''} ${u.email || ''}`.toLowerCase().includes(q)) : log;
+                              const visible = usageShowAll || q ? matches : matches.slice(0, 10);
+                              return (
+                                <div style={{ marginTop: '4px', fontSize: '0.7rem', color: 'var(--text-light-secondary)', lineHeight: 1.5 }}>
+                                  {log.length === 0 ? (
+                                    <div style={{ fontStyle: 'italic', color: 'var(--text-light-muted)' }}>Order IDs weren't recorded for earlier uses.</div>
+                                  ) : (
+                                    <>
+                                      {log.length > 10 && (
+                                        <input
+                                          type="text"
+                                          value={usageSearch}
+                                          onChange={(e) => setUsageSearch(e.target.value)}
+                                          placeholder="Search order ID or email"
+                                          className="admin-input"
+                                          style={{ width: '100%', fontSize: '0.7rem', padding: '3px 6px', marginBottom: '4px' }}
+                                        />
+                                      )}
+                                      <div style={{ maxHeight: '110px', overflowY: 'auto' }}>
+                                        {visible.length === 0 && <div style={{ fontStyle: 'italic' }}>No matching orders.</div>}
+                                        {visible.map((u, i) => (
+                                          <div key={`${u.orderId}-${i}`}>
+                                            <strong style={{ color: '#121316' }}>#{u.orderId || '—'}</strong>
+                                            {u.at ? ` · ${new Date(u.at).toLocaleDateString()}` : ''}
+                                            {u.email ? ` · ${u.email}` : ''}
+                                          </div>
+                                        ))}
+                                      </div>
+                                      {!q && !usageShowAll && matches.length > 10 && (
+                                        <button type="button" onClick={() => setUsageShowAll(true)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '0.7rem', color: 'var(--gold-bright)', fontWeight: 700 }}>
+                                          Show all {matches.length}
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              );
+                            })()
+                          )}
+                        </div>
                       )}
                     </td>
 
@@ -557,6 +623,22 @@ export const VouchersManager = ({
                 </div>
               </div>
 
+              {/* Voucher Code Type */}
+              <div style={{ marginBottom: '1.2rem' }}>
+                <label className="admin-form-label" style={{ display: 'block', marginBottom: '6px', fontSize: '0.76rem', color: 'var(--text-light-secondary)' }}>
+                  VOUCHER CODE TYPE
+                </label>
+                <select
+                  value={formData.voucherType}
+                  onChange={(e) => setFormData(prev => ({ ...prev, voucherType: e.target.value }))}
+                  className="admin-input"
+                  style={{ width: '100%' }}
+                >
+                  <option value="single">One-Time Code (single redemption)</option>
+                  <option value="reusable">Reusable Code (anyone, any time, until it expires)</option>
+                </select>
+              </div>
+
               {/* Discount Type & Value Grid */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.2rem' }}>
                 <div>
@@ -632,11 +714,15 @@ export const VouchersManager = ({
                 </div>
               </div>
 
-              {/* Single-Use Enforced Assurance */}
+              {/* Voucher Type Assurance */}
               <div style={{ backgroundColor: 'rgba(197, 160, 89, 0.08)', border: '1px solid var(--gold-border)', borderRadius: '3px', padding: '0.85rem 1rem', marginBottom: '1.2rem', display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                 <ShieldCheck size={18} color="var(--gold-bright)" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <div style={{ fontSize: '0.75rem', color: '#52545c', lineHeight: 1.45 }}>
-                  <strong style={{ color: 'var(--gold-bright)' }}>Single-Use Security Enforcement:</strong> This voucher code can be used <strong>strictly one time only</strong>. As soon as a customer completes their order with this code, the system permanently locks it so it cannot be shared or reused.
+                  {formData.voucherType === 'reusable' ? (
+                    <><strong style={{ color: 'var(--gold-bright)' }}>Reusable Code:</strong> Any customer can use this code on any number of orders until it expires or you deactivate it. The minimum order value still applies to every order.</>
+                  ) : (
+                    <><strong style={{ color: 'var(--gold-bright)' }}>Single-Use Security Enforcement:</strong> This voucher code can be used <strong>strictly one time only</strong>. As soon as a customer completes their order with this code, the system permanently locks it so it cannot be shared or reused.</>
+                  )}
                 </div>
               </div>
 

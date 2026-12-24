@@ -2984,6 +2984,14 @@ export async function updateBespokeDesign(idOrCode, updateFields = {}) {
  * Strips all spaces, dashes, punctuation, and converts to uppercase.
  * Example: "elv-8k3p-4x2w" -> "ELV8K3P4X2W", "ELV 8K3P 4X2W" -> "ELV8K3P4X2W"
  */
+export const isReusableVoucher = (v) => v?.voucherType === 'reusable';
+
+/** A voucher is redeemed (exhausted) only if single-use; reusable codes never exhaust. */
+export const isVoucherRedeemed = (v) => {
+  if (!v || isReusableVoucher(v)) return false;
+  return Boolean(v.isUsed || (v.usedCount || 0) >= (v.maxUses || 1));
+};
+
 export const normalizeVoucherCode = (code) => {
   return String(code || '')
     .toUpperCase()
@@ -3066,7 +3074,10 @@ export async function getVouchers() {
           } catch {}
 
           const isPercentage = extra.discountType === 'percentage' || p.discount_type === 'percentage';
-          const isUsed = Boolean(extra.isUsed || (extra.usedCount >= (extra.maxUses || 1)));
+          const voucherType = extra.voucherType === 'reusable' ? 'reusable' : 'single';
+          const isUsed = voucherType === 'reusable'
+            ? false
+            : Boolean(extra.isUsed || (extra.usedCount >= (extra.maxUses || 1)));
 
           const v = {
             id: p.id,
@@ -3074,6 +3085,7 @@ export async function getVouchers() {
             discountType: isPercentage ? 'percentage' : 'fixed',
             discountValue: parseFloat(p.discount_value || 0),
             minOrderAmount: parseFloat(p.min_order_amount_lkr || 0),
+            voucherType,
             maxUses: parseInt(extra.maxUses || 1, 10),
             usedCount: parseInt(extra.usedCount || (isUsed ? 1 : 0), 10),
             isUsed,
@@ -3085,6 +3097,7 @@ export async function getVouchers() {
             usedByOrderId: extra.usedByOrderId || null,
             usedByEmail: extra.usedByEmail || null,
             usedAt: extra.usedAt || null,
+            usageLog: Array.isArray(extra.usageLog) ? extra.usageLog : [],
             createdAt: p.created_at
           };
           if (v.code) {
@@ -3111,8 +3124,9 @@ export async function saveVoucher(voucherData) {
   const discountType = voucherData.discountType === 'percentage' ? 'percentage' : 'fixed';
   const discountValue = Math.max(0, parseFloat(voucherData.discountValue || 0));
   const minOrderAmount = Math.max(0, parseFloat(voucherData.minOrderAmount || 0));
+  const voucherType = voucherData.voucherType === 'reusable' ? 'reusable' : 'single';
   const maxUses = Math.max(1, parseInt(voucherData.maxUses || 1, 10));
-  const isUsed = Boolean(voucherData.isUsed);
+  const isUsed = voucherType === 'reusable' ? false : Boolean(voucherData.isUsed);
   const usedCount = parseInt(voucherData.usedCount || (isUsed ? 1 : 0), 10);
   const isActive = voucherData.isActive !== false;
   const expiresAt = voucherData.expiresAt || null;
@@ -3122,6 +3136,7 @@ export async function saveVoucher(voucherData) {
   const usedByOrderId = voucherData.usedByOrderId || null;
   const usedByEmail = voucherData.usedByEmail || null;
   const usedAt = voucherData.usedAt || null;
+  const usageLog = Array.isArray(voucherData.usageLog) ? voucherData.usageLog : [];
   const createdAt = voucherData.createdAt || new Date().toISOString();
 
   const finalVoucher = {
@@ -3130,6 +3145,7 @@ export async function saveVoucher(voucherData) {
     discountType,
     discountValue,
     minOrderAmount,
+    voucherType,
     maxUses,
     usedCount,
     isUsed,
@@ -3141,6 +3157,7 @@ export async function saveVoucher(voucherData) {
     usedByOrderId,
     usedByEmail,
     usedAt,
+    usageLog,
     createdAt
   };
 
@@ -3188,6 +3205,7 @@ export async function saveVoucher(voucherData) {
     try {
       const extraPayload = {
         discountType,
+        voucherType,
         maxUses,
         usedCount,
         isUsed,
@@ -3196,7 +3214,8 @@ export async function saveVoucher(voucherData) {
         notes,
         usedByOrderId,
         usedByEmail,
-        usedAt
+        usedAt,
+        usageLog
       };
 
       const promoPayload = {
@@ -3458,9 +3477,7 @@ export async function validateVoucher(inputCode, orderSubtotal = 0, customerEmai
   }
 
   // Enforce single-use limitation (or max uses)
-  const maxAllowed = voucher.maxUses || 1;
-  const currentUsed = voucher.usedCount || (voucher.isUsed ? 1 : 0);
-  if (voucher.isUsed || currentUsed >= maxAllowed) {
+  if (isVoucherRedeemed(voucher)) {
     recordVoucherFailedAttempt();
     const usedDetail = voucher.usedByOrderId ? ` on order #${voucher.usedByOrderId}` : '';
     return { valid: false, error: `Voucher "${cleanCode}" has already been redeemed${usedDetail} (Single-use only).` };
@@ -3509,11 +3526,15 @@ export async function redeemVoucher(code, orderId, customerEmail = '') {
 
   const updatedVoucher = {
     ...(found || { code: cleanCode }),
-    isUsed: true,
+    isUsed: found?.voucherType === 'reusable' ? false : true,
     usedCount: ((found?.usedCount || 0) + 1),
     usedByOrderId: orderId || null,
     usedByEmail: customerEmail || null,
-    usedAt: new Date().toISOString()
+    usedAt: new Date().toISOString(),
+    usageLog: [
+      ...(found?.usageLog || []),
+      { orderId: orderId || null, email: customerEmail || null, at: new Date().toISOString() }
+    ].slice(-200)
   };
 
   await saveVoucher(updatedVoucher);
