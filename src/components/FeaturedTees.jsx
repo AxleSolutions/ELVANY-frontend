@@ -143,7 +143,7 @@ export const FeaturedTees = ({
                   <div className="product-image-wrap" style={{ aspectRatio: '3/4', backgroundColor: '#f1ede6' }}>
                     {isOutOfStock ? (
                       <span className="product-badge" style={{ backgroundColor: 'rgba(239,68,68,0.9)', color: '#ffffff', border: '1px solid #ef4444' }}>
-                        SOLD OUT
+                        OUT OF STOCK
                       </span>
                     ) : product.badge && product.badge !== 'ATELIER LAUNCH PRIVILEGE' ? (
                       <span className="product-badge">{product.badge}</span>
@@ -207,7 +207,7 @@ export const FeaturedTees = ({
                             color: isOutOfStock ? 'var(--gold-bright)' : undefined,
                             cursor: 'pointer'
                           }}
-                          title={isOutOfStock ? 'Garment sold out — Click to request atelier re-issue' : `Add to bag in your profile size (${userProfileSize})`}
+                          title={isOutOfStock ? 'Garment out of stock — Click to request atelier re-issue' : `Add to bag in your profile size (${userProfileSize})`}
                         >
                           {isOutOfStock ? (
                             <>
@@ -239,7 +239,7 @@ export const FeaturedTees = ({
                             color: isOutOfStock ? 'var(--gold-bright)' : undefined,
                             cursor: 'pointer'
                           }}
-                          title={isOutOfStock ? 'Garment sold out — Click to request atelier re-issue' : 'Inspect piece & select your size'}
+                          title={isOutOfStock ? 'Garment out of stock — Click to request atelier re-issue' : 'Inspect piece & select your size'}
                         >
                           {isOutOfStock ? (
                             <>

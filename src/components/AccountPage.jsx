@@ -178,7 +178,7 @@ export const AccountPage = ({
   const fetchClientOrders = async () => {
     let mySessionOrderIds = [];
     try {
-      mySessionOrderIds = JSON.parse(localStorage.getItem('elvany_my_order_ids') || '[]');
+      mySessionOrderIds = JSON.parse(sessionStorage.getItem('elvany_my_order_ids') || '[]');
     } catch {}
 
     // Security Gate: Only query database if user is authenticated or has active guest session orders
@@ -220,7 +220,7 @@ export const AccountPage = ({
   const effectiveOrders = useMemo(() => {
     let mySessionOrderIds = [];
     try {
-      mySessionOrderIds = JSON.parse(localStorage.getItem('elvany_my_order_ids') || '[]');
+      mySessionOrderIds = JSON.parse(sessionStorage.getItem('elvany_my_order_ids') || '[]');
     } catch {}
 
     const targetEmail = (clientEmail || userProfile?.email || storedUser?.email || '').toLowerCase().trim();
@@ -242,6 +242,9 @@ export const AccountPage = ({
       const oId = (o.orderId || o.order_code || o.id || '').toUpperCase();
 
       const emailMatches = Boolean(targetEmail && oEmail && oEmail === targetEmail);
+      // Signed-in accounts see only orders placed with their own email. Phone/name/session-ID matching
+      // is guest-only, otherwise guest orders would be pulled into an account on login.
+      if (isUserAuthenticated) return emailMatches;
       const phoneMatches = Boolean(targetPhone && ((oPhone && (oPhone.includes(targetPhone) || targetPhone.includes(oPhone))) || (oAltPhone && (oAltPhone.includes(targetPhone) || targetPhone.includes(oAltPhone)))));
       const nameMatches = Boolean(targetName && oName && oName === targetName);
       const sessionMatches = Boolean(mySessionOrderIds.some((sid) => sid && String(sid).toUpperCase() === oId));
@@ -483,12 +486,12 @@ export const AccountPage = ({
 
   // Official Garment Measurement Specifications (from Official Size Chart in Inches)
   const sizeSpecs = [
-    { size: 'XS', chest: '33"', length: '23.5"', shoulder: '13.75"' },
-    { size: 'S', chest: '35"', length: '25.5"', shoulder: '14.75"' },
-    { size: 'M', chest: '38.5"', length: '27"', shoulder: '15.75"' },
-    { size: 'L', chest: '41"', length: '28"', shoulder: '17"' },
-    { size: 'XL', chest: '44"', length: '28.5"', shoulder: '18.25"' },
-    { size: '2XL', chest: '48"', length: '30.5"', shoulder: '19.25"' }
+    { size: 'XS', chest: '34"', length: '23.5"', shoulder: '14.25"' },
+    { size: 'S', chest: '36"', length: '25.5"', shoulder: '15.5"' },
+    { size: 'M', chest: '38.5"', length: '27"', shoulder: '16.25"' },
+    { size: 'L', chest: '42"', length: '28.25"', shoulder: '17.5"' },
+    { size: 'XL', chest: '44.25"', length: '28.75"', shoulder: '18.5"' },
+    { size: '2XL', chest: '48.5"', length: '30.75"', shoulder: '19.5"' }
   ];
 
   return (
