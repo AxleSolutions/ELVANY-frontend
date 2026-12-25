@@ -82,10 +82,10 @@ export function generateInvoiceHtml(order, isScreenView = false) {
         <td style="padding: 13px 12px; vertical-align: top; text-align: center; font-size: 12.5px; font-weight: 700; color: #111215;">
           ${qty}
         </td>
-        <td style="padding: 13px 12px; vertical-align: top; text-align: right; font-size: 12px; color: #333336; font-family: -apple-system, sans-serif;">
+        <td style="padding: 13px 12px; vertical-align: top; text-align: right; font-size: 12px; color: #333336; font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif;">
           LKR ${unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </td>
-        <td style="padding: 13px 12px; vertical-align: top; text-align: right; font-size: 13px; font-weight: 700; color: #111215; font-family: -apple-system, sans-serif;">
+        <td style="padding: 13px 12px; vertical-align: top; text-align: right; font-size: 13px; font-weight: 700; color: #111215; font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif;">
           LKR ${totalLine.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </td>
       </tr>
@@ -98,7 +98,7 @@ export function generateInvoiceHtml(order, isScreenView = false) {
     max-width: 794px;
     background: #ffffff;
     color: #111215;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif;
     border-top: 5px solid #c5a059;
     box-sizing: border-box;
     margin: 0 auto;
@@ -329,6 +329,8 @@ export async function generateInvoicePdfBase64(order) {
     const cardEl = container.querySelector('.invoice-card') || container;
 
     // Render high-resolution canvas (2x scale for ultra crisp text and borders)
+    // Make sure the web font is loaded before measuring text, otherwise spaces collapse.
+    if (document.fonts?.ready) await document.fonts.ready;
     const canvas = await html2canvas(cardEl, {
       scale: 2,
       useCORS: true,
@@ -395,6 +397,8 @@ export async function downloadOrderInvoice(order) {
     const cardEl = container.querySelector('.invoice-card') || container;
 
     // Render high-resolution canvas (2x scale for ultra crisp text and borders)
+    // Make sure the web font is loaded before measuring text, otherwise spaces collapse.
+    if (document.fonts?.ready) await document.fonts.ready;
     const canvas = await html2canvas(cardEl, {
       scale: 2,
       useCORS: true,
