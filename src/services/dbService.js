@@ -530,10 +530,13 @@ export async function createOrder(orderPayload, paymentSlipFile = null, { throwO
       const isCard = (completeOrder.paymentMethod || '').toLowerCase().includes('card') || (completeOrder.paymentMethod || '').toLowerCase().includes('payhere');
       const isQr = (completeOrder.paymentMethod || '').toLowerCase().includes('qr') || (completeOrder.paymentMethod || '').toLowerCase().includes('lanka');
       const isCod = (completeOrder.paymentMethod || '').toLowerCase().includes('cod') || (completeOrder.paymentMethod || '').toLowerCase().includes('cash');
+      const isKoko = (completeOrder.paymentMethod || '').toLowerCase().includes('koko');
 
-      const detectedPaymentType = isCard ? 'card' : isQr ? 'lanka_qr' : isCod ? 'cod' : 'bank_transfer';
+      const detectedPaymentType = isCard ? 'card' : isKoko ? 'koko' : isQr ? 'lanka_qr' : isCod ? 'cod' : 'bank_transfer';
       const detectedSpecificMethod = isCard
         ? 'PayHere Secure Online Card Payment'
+        : isKoko
+        ? 'Koko Buy Now Pay Later'
         : isQr
         ? 'LankaQR Instant Transfer'
         : isCod
@@ -552,16 +555,15 @@ export async function createOrder(orderPayload, paymentSlipFile = null, { throwO
         orderedItems: completeOrder.items || []
       };
 
-      const { data: insertedOrder, error: orderErr } = await supabase
-        .from('orders')
-        .insert({
+      const paymentMethodColumn = isCard ? 'card' : isKoko ? 'koko' : isQr ? 'qr' : isCod ? 'cod' : 'bank_transfer';
+      const buildOrderRow = (paymentMethodValue) => ({
           order_code: completeOrder.orderId,
           created_at: completeOrder.createdAt || nowIso,
           customer_name: completeOrder.customerName,
           customer_email: completeOrder.customerEmail || 'client@elvany.com',
           customer_phone: completeOrder.customerPhone || '',
           delivery_address: structuredAddress,
-          payment_method: isCard ? 'card' : isCod ? 'cod' : 'bank_transfer',
+          payment_method: paymentMethodValue,
           status: completeOrder.status || (isCard || isCod ? 'Payment Verified — Processing Dispatch' : 'Pending Slip Verification'),
           subtotal_lkr: completeOrder.subtotalLKR || completeOrder.totalLKR,
           discount_lkr: completeOrder.savingsLKR || 0,
@@ -571,9 +573,26 @@ export async function createOrder(orderPayload, paymentSlipFile = null, { throwO
           payment_slip_public_id: completeOrder.paymentSlipPublicId,
           payment_slip_name: completeOrder.paymentSlipName,
           slip_uploaded_at: completeOrder.hasSlipAttached ? new Date().toISOString() : null
-        })
-        .select()
-        .single();
+      });
+
+      const insertOrderRow = (paymentMethodValue) =>
+        supabase.from('orders').insert(buildOrderRow(paymentMethodValue)).select().single();
+
+      let { data: insertedOrder, error: orderErr } = await insertOrderRow(paymentMethodColumn);
+
+      // If the database restricts payment_method to the older values, retry with the legacy value
+      // (the full method name is still kept in delivery_address.specificPaymentMethod)
+      if (orderErr && paymentMethodColumn !== 'bank_transfer' && paymentMethodColumn !== 'card' && paymentMethodColumn !== 'cod') {
+        console.warn('payment_method rejected, retrying with legacy value:', orderErr.message);
+        ({ data: insertedOrder, error: orderErr } = await insertOrderRow('bank_transfer'));
+      }
+
+      // Duplicate order code means this order is already saved (double submission): treat as saved
+      if (orderErr?.code === '23505') {
+        persisted = true;
+        orderErr = null;
+        insertedOrder = null;
+      }
 
       if (!orderErr && insertedOrder) persisted = true;
 
@@ -675,6 +694,9 @@ function resolvePaymentMethod(o) {
   if (specific) return specific;
 
   const raw = (o.paymentMethod || o.payment_method || o.delivery_address?.paymentType || o.deliveryAddress?.paymentType || '').toLowerCase();
+  if (raw.includes('koko')) {
+    return 'Koko Buy Now Pay Later';
+  }
   if (raw.includes('card') || raw.includes('payhere') || raw.includes('online')) {
     return 'PayHere Secure Online Card Payment';
   }

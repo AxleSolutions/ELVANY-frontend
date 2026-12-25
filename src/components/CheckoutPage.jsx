@@ -74,6 +74,9 @@ export const calculateDeliveryFee = (subtotalAmount, selectedCity = '') => {
   return STANDARD_DELIVERY_FEE_LKR;
 };
 
+// Koko return orders already being processed (guards against double effect runs)
+const handledKokoReturns = new Set();
+
 export const CheckoutPage = ({
   cart = [],
   onClearCart,
@@ -267,8 +270,12 @@ export const CheckoutPage = ({
     }
 
     if ((kokoVerify || statusParam === 'SUCCESS') && orderIdParam) {
+      // This effect can run twice (dev double-mount); only handle each Koko return once
+      if (handledKokoReturns.has(orderIdParam)) return;
+      handledKokoReturns.add(orderIdParam);
       setIsSubmitting(true);
       setPaymentMethod('koko');
+      let keepReturnUrl = false; // keep ?koko_verify in the URL when the save failed, so a reload retries it
 
       verifyKokoOrderStatus(orderIdParam).then(async (verifyRes) => {
         // Confirm whether Koko officially verified the order
@@ -281,6 +288,13 @@ export const CheckoutPage = ({
             if (saved) pendingOrder = JSON.parse(saved);
           } catch { }
 
+          if (!pendingOrder || !pendingOrder.items?.length) {
+            // Never save an empty order: the checkout details are gone from this browser
+            setCardPaymentError(`Koko confirmed payment for order ${orderIdParam}, but the order details could not be found in this browser. Please contact concierge support with this order number — do not pay again.`);
+            setIsSubmitting(false);
+            return;
+          }
+
           const finalizedOrder = {
             ...(pendingOrder || {}),
             orderId: orderIdParam,
@@ -290,9 +304,18 @@ export const CheckoutPage = ({
             koko_trn_id: trnIdParam || verifyRes?.data?.trnId || 'KOKO-CONFIRMED'
           };
 
-          // Register verified order in store & database
+          // Register verified order in store & database (must succeed, the payment is already taken)
           if (onConfirmOrder) {
-            await onConfirmOrder(finalizedOrder, null);
+            try {
+              await onConfirmOrder(finalizedOrder, null, { throwOnFailure: true });
+            } catch (saveErr) {
+              console.error('Koko order save error:', saveErr);
+              // Keep the pending order in local storage so reloading this page retries the save
+              setCardPaymentError(`Koko payment for order ${orderIdParam} was confirmed, but we could not save your order. Please reload this page to retry — do not pay again.`);
+              keepReturnUrl = true;
+              setIsSubmitting(false);
+              return;
+            }
           }
           // Now safely clear cart only AFTER payment is verified
           if (onClearCart) {
@@ -329,6 +352,7 @@ export const CheckoutPage = ({
         setCardPaymentError('We could not confirm your Koko payment with the gateway. Please retry or contact concierge support.');
       }).finally(() => {
         setIsSubmitting(false);
+        if (keepReturnUrl) return;
         try {
           window.history.replaceState({}, document.title, window.location.pathname);
         } catch { }

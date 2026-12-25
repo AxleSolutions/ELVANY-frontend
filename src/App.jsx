@@ -745,14 +745,16 @@ const safeSaveCartToLocalStorage = (cart) => {
     addToast('Item removed from bag');
   };
 
-  const handleCheckout = async (newOrder, paymentSlipFile = null) => {
+  const handleCheckout = async (newOrder, paymentSlipFile = null, { throwOnFailure = false } = {}) => {
     let created = null;
     if (newOrder) {
       try {
-        created = await createOrder(newOrder, paymentSlipFile);
+        created = await createOrder(newOrder, paymentSlipFile, { throwOnFailure });
         setOrdersList((prev) => [created || newOrder, ...prev]);
       } catch (err) {
         console.error('Order creation error:', err);
+        // Callers that must not lose the order (e.g. a paid Koko order) handle the failure themselves
+        if (throwOnFailure) throw err;
         setOrdersList((prev) => [newOrder, ...prev]);
       }
     }
