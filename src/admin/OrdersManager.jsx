@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Copy, Check, ExternalLink, Filter, Truck, PackageCheck, Clock, Eye, Edit2, X, AlertTriangle, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Search, Copy, Check, ExternalLink, Filter, Truck, PackageCheck, Clock, Eye, Edit2, X, AlertTriangle, ChevronLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
 import { CreateOrderModal } from './components/CreateOrderModal';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
@@ -21,7 +21,7 @@ const getPageItems = (current, total) => {
   return items;
 };
 
-export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onViewOrder, onCreateOrder }) => {
+export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onViewOrder, onCreateOrder, onRefresh, isRefreshing = false }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedId, setCopiedId] = useState(null);
@@ -205,6 +205,19 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
             </button>
           </div>
         </div>
+
+        {onRefresh && (
+          <button
+            type="button"
+            className="btn-primary-gold"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            style={{ padding: '0.6rem 1.1rem', fontSize: '0.76rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, opacity: isRefreshing ? 0.6 : 1 }}
+          >
+            <RefreshCw size={14} className={isRefreshing ? 'spin-animation' : undefined} />
+            <span>{isRefreshing ? 'REFRESHING...' : 'REFRESH'}</span>
+          </button>
+        )}
 
         {onCreateOrder && (
           <button

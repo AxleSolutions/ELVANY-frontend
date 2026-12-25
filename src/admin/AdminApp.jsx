@@ -235,6 +235,7 @@ export const AdminApp = ({
   const [vouchers, setVouchers] = useState([]);
   const [settings, setSettings] = useState(INITIAL_STORE_SETTINGS);
   const [isLoadingAdmin, setIsLoadingAdmin] = useState(true);
+  const [isRefreshingOrders, setIsRefreshingOrders] = useState(false);
   const pendingStatusOverridesRef = useRef(new Map());
 
   const preserveToggledProductVisibility = (fetchedProducts) => {
@@ -265,6 +266,22 @@ export const AdminApp = ({
       setOrders(initialOrders);
     }
   }, [initialOrders]);
+
+  // Re-fetch only the orders list (used by the Orders tab refresh button)
+  const refreshOrders = async () => {
+    setIsRefreshingOrders(true);
+    try {
+      const freshOrders = await getOrders();
+      if (Array.isArray(freshOrders)) {
+        setOrders(freshOrders);
+        if (onUpdateOrders) onUpdateOrders(freshOrders);
+      }
+    } catch (err) {
+      console.warn('Orders refresh failed:', err);
+    } finally {
+      setIsRefreshingOrders(false);
+    }
+  };
 
   // Live Database Sync on Mount
   useEffect(() => {
@@ -1041,6 +1058,8 @@ export const AdminApp = ({
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onViewOrder={handleViewOrder}
                   onCreateOrder={handleCreateOrder}
+                  onRefresh={refreshOrders}
+                  isRefreshing={isRefreshingOrders}
                 />
               )}
 
