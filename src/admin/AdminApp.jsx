@@ -990,6 +990,10 @@ export const AdminApp = ({
           activeTab={activeTab}
           globalSearch={globalSearch}
           onSearchChange={setGlobalSearch}
+          onNavigate={(tabId) => {
+            setActiveTab(tabId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           orders={orders}
           reviews={reviews}
           products={products}
