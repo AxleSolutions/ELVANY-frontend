@@ -43,14 +43,14 @@ export const CollectionPage = ({
       .map((cat) => {
         const catKey = cat.id || cat.key;
         const catProducts = products.filter(
-          p => p.category === catKey || 
-               slugifyCategory(p.category || '') === catKey ||
-               formatCategoryKey(p.category || '') === formatCategoryKey(catKey)
+          p => p.category === catKey ||
+            slugifyCategory(p.category || '') === catKey ||
+            formatCategoryKey(p.category || '') === formatCategoryKey(catKey)
         );
         const count = catProducts.length;
         const itemWithImg = catProducts.find(
           p => (typeof p.image === 'string' && p.image.trim() && !p.image.includes('placeholder')) ||
-               (Array.isArray(p.images) && p.images.length > 0 && typeof p.images[0] === 'string' && p.images[0].trim())
+            (Array.isArray(p.images) && p.images.length > 0 && typeof p.images[0] === 'string' && p.images[0].trim())
         );
         const heroImg = itemWithImg?.image || itemWithImg?.images?.[0] || null;
 
@@ -70,9 +70,9 @@ export const CollectionPage = ({
     const activeCategories = dynamicCategories.filter(cat => {
       const catKey = cat.id || cat.key;
       return products.some(
-        p => p.category === catKey || 
-             slugifyCategory(p.category || '') === catKey ||
-             formatCategoryKey(p.category || '') === formatCategoryKey(catKey)
+        p => p.category === catKey ||
+          slugifyCategory(p.category || '') === catKey ||
+          formatCategoryKey(p.category || '') === formatCategoryKey(catKey)
       );
     });
 
@@ -143,11 +143,11 @@ export const CollectionPage = ({
     );
 
     const originalPrice = parseFloat(
-      product.originalPriceLKR || 
-      product.original_price_lkr || 
-      product.base_price_lkr || 
-      product.priceLKR || 
-      product.price || 
+      product.originalPriceLKR ||
+      product.original_price_lkr ||
+      product.base_price_lkr ||
+      product.priceLKR ||
+      product.price ||
       18500
     );
 
@@ -206,7 +206,7 @@ export const CollectionPage = ({
       <div className="collection-page-header">
         <div className="container">
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
-            <button 
+            <button
               className="search-back-btn"
               onClick={onBackToHome}
               style={{ marginBottom: 0 }}
@@ -307,8 +307,8 @@ export const CollectionPage = ({
         <div className="products-grid">
           {isLoading ? (
             [1, 2, 3, 4, 5, 6].map((i) => (
-              <div 
-                key={i} 
+              <div
+                key={i}
                 className="product-card"
                 style={{
                   backgroundColor: '#121316',
@@ -359,8 +359,8 @@ export const CollectionPage = ({
                 : { ...product, priceLKR: originalPrice, price: originalPrice, isOfferApplied: false };
 
               return (
-                <article 
-                  key={product.id} 
+                <article
+                  key={product.id}
                   className="product-card"
                   onClick={() => {
                     if (onSelectProduct) onSelectProduct(productToAdd);
@@ -379,7 +379,7 @@ export const CollectionPage = ({
 
                     {/* Offer Discount Saving Pill */}
                     {isDiscounted && savings > 0 && !isOutOfStock && (
-                      <span 
+                      <span
                         style={{
                           position: 'absolute',
                           top: '12px',
@@ -400,9 +400,9 @@ export const CollectionPage = ({
                       </span>
                     )}
 
-                    <img 
-                      src={product.image || '/images/hero_tshirt.webp'} 
-                      alt={product.name || product.title} 
+                    <img
+                      src={product.image || '/images/hero_tshirt.webp'}
+                      alt={product.name || product.title}
                       className="product-card-img"
                       loading="eager"
                       decoding="async"
@@ -411,7 +411,7 @@ export const CollectionPage = ({
 
                     {/* Hover Quick Actions */}
                     <div className="product-quick-actions" onClick={(e) => e.stopPropagation()}>
-                      <button 
+                      <button
                         className="btn-quick-view"
                         onClick={() => onSelectProduct ? onSelectProduct(product) : onOpenQuickView(product)}
                         title="Inspect piece details"
@@ -420,7 +420,7 @@ export const CollectionPage = ({
                         <span>VIEW PIECE</span>
                       </button>
                       {isLoggedIn ? (
-                        <button 
+                        <button
                           className="btn-quick-add"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -457,7 +457,7 @@ export const CollectionPage = ({
                           )}
                         </button>
                       ) : (
-                        <button 
+                        <button
                           className="btn-quick-add"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -498,7 +498,7 @@ export const CollectionPage = ({
                         <h3 className="product-name">{product.name || product.title}</h3>
                         {isDiscounted ? (
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', flexShrink: 0 }}>
-                            <div className="product-price" style={{ color: 'var(--gold-bright)', fontWeight: 700, fontSize: '1.05rem', letterSpacing: '0.02em' }}>
+                            <div className="product-price" style={{ color: '#dc2626', fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.02em' }}>
                               {formatLKR(offerPrice)}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -523,10 +523,10 @@ export const CollectionPage = ({
                       <span>{product.color || 'Onyx Black'}</span>
                       <div className="color-dots">
                         {(product.colorsAvailable || (product.colors ? product.colors.map(c => c.hex) : ['#141518'])).map((hex, idx) => (
-                          <div 
-                            key={idx} 
-                            className="color-dot" 
-                            style={{ backgroundColor: hex }} 
+                          <div
+                            key={idx}
+                            className="color-dot"
+                            style={{ backgroundColor: hex }}
                           />
                         ))}
                       </div>

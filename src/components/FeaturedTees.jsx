@@ -2,16 +2,16 @@ import React from 'react';
 import { ArrowRight, Eye, ShoppingBag, Check, Ruler, Loader2, Bell } from 'lucide-react';
 import { isOfferActive } from '../services/dbService';
 
-export const FeaturedTees = ({ 
-  products = [], 
+export const FeaturedTees = ({
+  products = [],
   offers = [],
   isLoading = false,
   loggedInUser,
   userProfile,
-  onSelectProduct, 
-  onAddToCart, 
-  addedItemId, 
-  onExploreCollection 
+  onSelectProduct,
+  onAddToCart,
+  addedItemId,
+  onExploreCollection
 }) => {
   // If products are not available in catalog, completely hide the entire section (no mock data)
   if (!isLoading && (!products || !Array.isArray(products) || products.length === 0)) {
@@ -38,7 +38,7 @@ export const FeaturedTees = ({
             <div className="section-tag" style={{ color: 'var(--gold-dark)' }}>CURATED CAPSULE</div>
             <h2 className="section-main-title" style={{ color: 'var(--text-dark-primary)' }}>Signature T-Shirt Editions</h2>
           </div>
-          <button 
+          <button
             className="section-action-link"
             onClick={onExploreCollection}
             style={{ color: '#121316', borderColor: 'rgba(0, 0, 0, 0.2)' }}
@@ -54,8 +54,8 @@ export const FeaturedTees = ({
           {isLoading ? (
             /* Luxury Skeleton Cards */
             [1, 2, 3, 4].map((i) => (
-              <div 
-                key={i} 
+              <div
+                key={i}
                 className="product-card"
                 style={{
                   backgroundColor: '#ffffff',
@@ -108,11 +108,19 @@ export const FeaturedTees = ({
               );
 
               const hasOffer = Boolean(activeOffer);
-              const originalPrice = product.originalPriceLKR || product.priceLKR || product.price || 18500;
+              const originalPrice = parseFloat(
+                product.originalPriceLKR ||
+                product.original_price_lkr ||
+                product.base_price_lkr ||
+                product.priceLKR ||
+                product.price ||
+                1650
+              );
               const offerPrice = activeOffer ? activeOffer.offerPriceLKR : null;
 
               const isDiscounted = Boolean(hasOffer && offerPrice && Number(offerPrice) < Number(originalPrice));
               const savings = isDiscounted ? (Number(originalPrice) - Number(offerPrice)) : 0;
+              const discountPercent = isDiscounted && originalPrice > 0 ? Math.round((savings / originalPrice) * 100) : 0;
               const badgeLabel = activeOffer?.badge || product.badge || 'SPECIAL OFFER';
 
               const productToAdd = isDiscounted
@@ -120,16 +128,16 @@ export const FeaturedTees = ({
                 : { ...product, priceLKR: originalPrice, price: originalPrice, isOfferApplied: false };
 
               return (
-                <article 
-                  key={product.id} 
+                <article
+                  key={product.id}
                   className="product-card"
                   onClick={() => onSelectProduct(product)}
-                  style={{ 
-                    cursor: 'pointer', 
-                    backgroundColor: '#ffffff', 
-                    border: '1px solid rgba(0, 0, 0, 0.08)', 
+                  style={{
+                    cursor: 'pointer',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid rgba(0, 0, 0, 0.08)',
                     boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
-                    opacity: isOutOfStock ? 0.75 : 1 
+                    opacity: isOutOfStock ? 0.75 : 1
                   }}
                 >
                   <div className="product-image-wrap" style={{ aspectRatio: '3/4', backgroundColor: '#f1ede6' }}>
@@ -143,7 +151,7 @@ export const FeaturedTees = ({
 
                     {/* Offer Discount Saving Pill */}
                     {isDiscounted && savings > 0 && !isOutOfStock && (
-                      <span 
+                      <span
                         style={{
                           position: 'absolute',
                           top: '12px',
@@ -163,9 +171,9 @@ export const FeaturedTees = ({
                       </span>
                     )}
 
-                    <img 
-                      src={product.image || '/images/hero_tshirt.webp'} 
-                      alt={product.name || product.title} 
+                    <img
+                      src={product.image || '/images/hero_tshirt.webp'}
+                      alt={product.name || product.title}
                       className="product-card-img"
                       loading="eager"
                       decoding="async"
@@ -174,7 +182,7 @@ export const FeaturedTees = ({
 
                     {/* Hover Quick Actions */}
                     <div className="product-quick-actions" onClick={(e) => e.stopPropagation()}>
-                      <button 
+                      <button
                         className="btn-quick-view"
                         onClick={() => onSelectProduct(product)}
                         title="Inspect piece details"
@@ -183,7 +191,7 @@ export const FeaturedTees = ({
                         <span>VIEW PIECE</span>
                       </button>
                       {isLoggedIn ? (
-                        <button 
+                        <button
                           className="btn-quick-add"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -219,7 +227,7 @@ export const FeaturedTees = ({
                           )}
                         </button>
                       ) : (
-                        <button 
+                        <button
                           className="btn-quick-add"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -257,11 +265,18 @@ export const FeaturedTees = ({
                         <h3 className="product-name" style={{ color: '#121316', fontSize: '1.1rem' }}>{product.name || product.title}</h3>
                         {isDiscounted ? (
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', flexShrink: 0 }}>
-                            <div className="product-price" style={{ color: '#121316', fontWeight: 700 }}>
-                              {formatLKR(offerPrice)}
+                            <div className="product-price" style={{ color: '#dc2626', fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.02em' }}>
+                              {formatLKR(Number(offerPrice))}
                             </div>
-                            <div style={{ fontSize: '0.74rem', color: '#9ca3af', textDecoration: 'line-through', opacity: 0.8 }}>
-                              {formatLKR(originalPrice)}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '0.78rem', color: '#9ca3af', textDecoration: 'line-through', opacity: 0.8 }}>
+                                {formatLKR(originalPrice)}
+                              </span>
+                              {discountPercent > 0 && (
+                                <span style={{ fontSize: '0.7rem', color: '#ef4444', fontWeight: 700 }}>
+                                  ({discountPercent}% OFF)
+                                </span>
+                              )}
                             </div>
                           </div>
                         ) : (
@@ -275,10 +290,10 @@ export const FeaturedTees = ({
                       <span>{product.color || 'Onyx Black'}</span>
                       <div className="color-dots">
                         {(product.colorsAvailable || (product.colors ? product.colors.map(c => c.hex) : ['#141518'])).map((hex, idx) => (
-                          <div 
-                            key={idx} 
-                            className="color-dot" 
-                            style={{ backgroundColor: hex }} 
+                          <div
+                            key={idx}
+                            className="color-dot"
+                            style={{ backgroundColor: hex }}
                           />
                         ))}
                       </div>

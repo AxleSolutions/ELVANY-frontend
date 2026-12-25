@@ -39,7 +39,7 @@ import {
 import { downloadImageFile } from '../lib/bespokeMockupGenerator';
 import { downloadOrderInvoice } from '../lib/orderInvoiceGenerator';
 import { validateClientEmail } from '../lib/emailValidator';
-import { validateVoucher, redeemVoucher, getVoucherRateLimitStatus, recordOfferPurchases } from '../services/dbService';
+import { validateVoucher, getVoucherEligibleSubtotal, redeemVoucher, getVoucherRateLimitStatus, recordOfferPurchases } from '../services/dbService';
 import {
   getPayHereParameters,
   launchPayHerePayment,
@@ -73,6 +73,9 @@ export const calculateDeliveryFee = (subtotalAmount, selectedCity = '') => {
   if (subtotalAmount >= FREE_DELIVERY_THRESHOLD_LKR) return 0;
   return STANDARD_DELIVERY_FEE_LKR;
 };
+
+// Koko return orders already being processed (guards against double effect runs)
+const handledKokoReturns = new Set();
 
 export const CheckoutPage = ({
   cart = [],
@@ -224,7 +227,7 @@ export const CheckoutPage = ({
   };
 
   // Form State - Step 2: Payment Method (Card, Koko BNPL, QR, or Bank Transfer)
-  const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'koko' | 'qr' | 'bank'
+  const [paymentMethod, setPaymentMethod] = useState('qr'); // 'card' | 'koko' | 'qr' | 'bank'
   const [paymentSlipFile, setPaymentSlipFile] = useState(null);
   const [paymentSlipPreview, setPaymentSlipPreview] = useState(null);
   const [slipUploadError, setSlipUploadError] = useState(false);
@@ -267,8 +270,12 @@ export const CheckoutPage = ({
     }
 
     if ((kokoVerify || statusParam === 'SUCCESS') && orderIdParam) {
+      // This effect can run twice (dev double-mount); only handle each Koko return once
+      if (handledKokoReturns.has(orderIdParam)) return;
+      handledKokoReturns.add(orderIdParam);
       setIsSubmitting(true);
       setPaymentMethod('koko');
+      let keepReturnUrl = false; // keep ?koko_verify in the URL when the save failed, so a reload retries it
 
       verifyKokoOrderStatus(orderIdParam).then(async (verifyRes) => {
         // Confirm whether Koko officially verified the order
@@ -281,6 +288,13 @@ export const CheckoutPage = ({
             if (saved) pendingOrder = JSON.parse(saved);
           } catch { }
 
+          if (!pendingOrder || !pendingOrder.items?.length) {
+            // Never save an empty order: the checkout details are gone from this browser
+            setCardPaymentError(`Koko confirmed payment for order ${orderIdParam}, but the order details could not be found in this browser. Please contact concierge support with this order number — do not pay again.`);
+            setIsSubmitting(false);
+            return;
+          }
+
           const finalizedOrder = {
             ...(pendingOrder || {}),
             orderId: orderIdParam,
@@ -290,9 +304,18 @@ export const CheckoutPage = ({
             koko_trn_id: trnIdParam || verifyRes?.data?.trnId || 'KOKO-CONFIRMED'
           };
 
-          // Register verified order in store & database
+          // Register verified order in store & database (must succeed, the payment is already taken)
           if (onConfirmOrder) {
-            await onConfirmOrder(finalizedOrder, null);
+            try {
+              await onConfirmOrder(finalizedOrder, null, { throwOnFailure: true });
+            } catch (saveErr) {
+              console.error('Koko order save error:', saveErr);
+              // Keep the pending order in local storage so reloading this page retries the save
+              setCardPaymentError(`Koko payment for order ${orderIdParam} was confirmed, but we could not save your order. Please reload this page to retry — do not pay again.`);
+              keepReturnUrl = true;
+              setIsSubmitting(false);
+              return;
+            }
           }
           // Now safely clear cart only AFTER payment is verified
           if (onClearCart) {
@@ -329,6 +352,7 @@ export const CheckoutPage = ({
         setCardPaymentError('We could not confirm your Koko payment with the gateway. Please retry or contact concierge support.');
       }).finally(() => {
         setIsSubmitting(false);
+        if (keepReturnUrl) return;
         try {
           window.history.replaceState({}, document.title, window.location.pathname);
         } catch { }
@@ -349,10 +373,13 @@ export const CheckoutPage = ({
   // Atelier Single-Use Voucher Discount Calculation
   let voucherDiscount = 0;
   if (appliedVoucher) {
+    const voucherBase = appliedVoucher.excludeDiscountedItems
+      ? getVoucherEligibleSubtotal(appliedVoucher, cart.map(i => ({ unitPrice: getPrice(i), originalPrice: getOriginalPrice(i), qty: i.qty })))
+      : subtotal;
     if (appliedVoucher.discountType === 'percentage') {
-      voucherDiscount = Math.round((subtotal * (Number(appliedVoucher.discountValue) || 0)) / 100);
+      voucherDiscount = Math.round((voucherBase * (Number(appliedVoucher.discountValue) || 0)) / 100);
     } else {
-      voucherDiscount = Math.min(subtotal, Math.round(Number(appliedVoucher.discountValue) || 0));
+      voucherDiscount = Math.min(voucherBase, Math.round(Number(appliedVoucher.discountValue) || 0));
     }
   }
   const discountedSubtotal = Math.max(0, subtotal - voucherDiscount);
@@ -380,7 +407,7 @@ export const CheckoutPage = ({
     setVoucherError('');
     setIsCheckingVoucher(true);
     try {
-      const res = await validateVoucher(cleanCode, subtotal, email);
+      const res = await validateVoucher(cleanCode, subtotal, email, cart.map(i => ({ unitPrice: getPrice(i), originalPrice: getOriginalPrice(i), qty: i.qty })));
       const updatedThrottle = getVoucherRateLimitStatus();
       setRateLimitLock(updatedThrottle);
 
@@ -1733,6 +1760,24 @@ export const CheckoutPage = ({
 
                   {/* Payment Tabs: Card, Koko BNPL, LankaQR, and Bank Transfer with Authentic Vector Logos */}
                   <div className="checkout-payment-tabs">
+
+                    {/* LankaQR / Direct QR Option */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod('qr');
+                        setCardPaymentError(null);
+                      }}
+                      className={`checkout-payment-tab-btn ${paymentMethod === 'qr' ? 'active' : ''}`}
+                    >
+                      <div className="checkout-payment-tab-logo">
+                        <LankaQrLogo />
+                      </div>
+                      <span className="checkout-payment-tab-label">
+                        LANKAQR TRANSFER
+                      </span>
+                    </button>
+
                     {/* Credit / Debit Card (PayHere) */}
                     <button
                       type="button"
@@ -1766,23 +1811,6 @@ export const CheckoutPage = ({
                       </div>
                       <span className="checkout-payment-tab-label">
                         3X INSTALMENTS
-                      </span>
-                    </button>
-
-                    {/* LankaQR / Direct QR Option */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentMethod('qr');
-                        setCardPaymentError(null);
-                      }}
-                      className={`checkout-payment-tab-btn ${paymentMethod === 'qr' ? 'active' : ''}`}
-                    >
-                      <div className="checkout-payment-tab-logo">
-                        <LankaQrLogo />
-                      </div>
-                      <span className="checkout-payment-tab-label">
-                        LANKAQR TRANSFER
                       </span>
                     </button>
 

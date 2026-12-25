@@ -47,20 +47,20 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
   };
 
   const slipsCount = orders.filter((o) => o.status === 'Pending Slip Verification' || (o.hasSlipAttached && o.status !== 'Payment Verified — Processing Dispatch' && o.status !== 'Delivered')).length;
-  const pendingCount = orders.filter((o) => 
-    o.status === 'Pending Slip Verification' || 
-    o.status === 'Payment Verified — Processing Dispatch' || 
-    o.status === 'Pending Confirmation' || 
-    o.status === 'In Production' || 
-    o.status === 'Order Confirmed (COD)' || 
-    o.status?.includes('Pending') || 
-    o.status?.includes('Processing') || 
+  const pendingCount = orders.filter((o) =>
+    o.status === 'Pending Slip Verification' ||
+    o.status === 'Payment Verified — Processing Dispatch' ||
+    o.status === 'Pending Confirmation' ||
+    o.status === 'In Production' ||
+    o.status === 'Order Confirmed (COD)' ||
+    o.status?.includes('Pending') ||
+    o.status?.includes('Processing') ||
     o.status?.includes('Confirmed')
   ).length;
-  const shippedCount = orders.filter((o) => 
-    o.status === 'Shipped (In Transit)' || 
-    o.status === 'Packed & Inspected' || 
-    o.status?.includes('Transit') || 
+  const shippedCount = orders.filter((o) =>
+    o.status === 'Shipped (In Transit)' ||
+    o.status === 'Packed & Inspected' ||
+    o.status?.includes('Transit') ||
     o.status?.includes('Shipped')
   ).length;
   const deliveredCount = orders.filter((o) => o.status === 'Delivered').length;
@@ -77,7 +77,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
           dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
           timeStr = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
         }
-      } catch {}
+      } catch { }
     }
     return { dateStr, timeStr };
   };
@@ -92,26 +92,26 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
 
     const matchesSearch = id.includes(search) || name.includes(search) || loc.includes(search) || phone.includes(search) || altPhone.includes(search);
     if (!matchesSearch) return false;
-    
+
     if (statusFilter === 'all') return true;
     if (statusFilter === 'slips') {
       return order.status === 'Pending Slip Verification' || (order.hasSlipAttached && order.status !== 'Payment Verified — Processing Dispatch' && order.status !== 'Delivered');
     }
     if (statusFilter === 'pending') {
-      return order.status === 'Pending Slip Verification' || 
-             order.status === 'Payment Verified — Processing Dispatch' || 
-             order.status === 'Pending Confirmation' || 
-             order.status === 'In Production' || 
-             order.status === 'Order Confirmed (COD)' || 
-             order.status?.includes('Pending') || 
-             order.status?.includes('Processing') || 
-             order.status?.includes('Confirmed');
+      return order.status === 'Pending Slip Verification' ||
+        order.status === 'Payment Verified — Processing Dispatch' ||
+        order.status === 'Pending Confirmation' ||
+        order.status === 'In Production' ||
+        order.status === 'Order Confirmed (COD)' ||
+        order.status?.includes('Pending') ||
+        order.status?.includes('Processing') ||
+        order.status?.includes('Confirmed');
     }
     if (statusFilter === 'shipped') {
-      return order.status === 'Shipped (In Transit)' || 
-             order.status === 'Packed & Inspected' || 
-             order.status?.includes('Transit') || 
-             order.status?.includes('Shipped');
+      return order.status === 'Shipped (In Transit)' ||
+        order.status === 'Packed & Inspected' ||
+        order.status?.includes('Transit') ||
+        order.status?.includes('Shipped');
     }
     if (statusFilter === 'delivered') {
       return order.status === 'Delivered';
@@ -127,7 +127,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
   const pageEndIndex = Math.min(pageStartIndex + pageSize, filteredOrders.length);
   const paginatedOrders = filteredOrders.slice(pageStartIndex, pageEndIndex);
   const pageItems = getPageItems(safePage, totalPages);
-
+  console.log(paginatedOrders)
   const goToPage = (page) => setCurrentPage(Math.min(Math.max(1, page), totalPages));
 
   const statuses = [
@@ -145,7 +145,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
 
   return (
     <div className="admin-view-container">
-      
+
       {/* Top Action & Filter Bar */}
       <div className="admin-action-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', flex: 1 }}>
@@ -164,15 +164,15 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
           </div>
 
           <div className="admin-filter-pills">
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`admin-filter-pill ${statusFilter === 'all' ? 'active' : ''}`}
               onClick={() => { setStatusFilter('all'); setCurrentPage(1); }}
             >
               All Orders ({orders.length})
             </button>
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`admin-filter-pill ${statusFilter === 'slips' ? 'active' : ''}`}
               onClick={() => { setStatusFilter('slips'); setCurrentPage(1); }}
               style={{
@@ -182,22 +182,22 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
             >
               ⚡ Slip Approvals ({slipsCount})
             </button>
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`admin-filter-pill ${statusFilter === 'pending' ? 'active' : ''}`}
               onClick={() => { setStatusFilter('pending'); setCurrentPage(1); }}
             >
               Pending / Production ({pendingCount})
             </button>
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`admin-filter-pill ${statusFilter === 'shipped' ? 'active' : ''}`}
               onClick={() => { setStatusFilter('shipped'); setCurrentPage(1); }}
             >
               In Transit ({shippedCount})
             </button>
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`admin-filter-pill ${statusFilter === 'delivered' ? 'active' : ''}`}
               onClick={() => { setStatusFilter('delivered'); setCurrentPage(1); }}
             >
@@ -509,12 +509,12 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
 
       {/* Luxury Status Change & Tracking Confirmation Modal */}
       {pendingChange && (
-        <div 
-          className="modal-backdrop" 
+        <div
+          className="modal-backdrop"
           onClick={() => setPendingChange(null)}
           style={{ zIndex: 10001, padding: '1.2rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
-          <div 
+          <div
             className="admin-dialog"
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -535,9 +535,9 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                   {pendingChange.isEditingTrackingOnly ? 'Edit Citypak Tracking Number' : 'Confirm Order Status Change'}
                 </h3>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setPendingChange(null)} 
+              <button
+                type="button"
+                onClick={() => setPendingChange(null)}
                 className="admin-close-btn"
                 style={{ padding: '4px' }}
               >
@@ -584,7 +584,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                 <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--gold-bright)', marginBottom: '0.4rem', letterSpacing: '0.06em', fontWeight: 600 }}>
                   CITYPAK WAYBILL / TRACKING NUMBER
                 </label>
-                <input 
+                <input
                   type="text"
                   value={pendingChange.trackingNumber}
                   onChange={(e) => setPendingChange(prev => ({ ...prev, trackingNumber: e.target.value }))}
@@ -607,8 +607,8 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                     Auto-searched on <strong style={{ color: '#121316' }}>track.citypak.lk</strong> by the customer.
                   </span>
                   {pendingChange.trackingNumber && (
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       onClick={() => setPendingChange(prev => ({ ...prev, trackingNumber: '' }))}
                       style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.68rem', cursor: 'pointer', textDecoration: 'underline' }}
                     >

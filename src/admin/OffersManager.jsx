@@ -1,8 +1,8 @@
 import React from 'react';
 import { Plus, Edit, Trash2, Tag, Check, Eye, EyeOff, Sparkles, Gift, Flame, ShoppingBag } from 'lucide-react';
 
-export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, onDeleteOffer }) => {
-  const activeCount = offers.filter(o => o.isActive).length;
+export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, onTogglePromotionsSection, onDeleteOffer }) => {
+  const activeCount = offers.filter(o => o.isActive && o.showInPromotions !== false).length;
 
   return (
     <div className="admin-view-container">
@@ -72,7 +72,7 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
 
                       <button
                         type="button"
-                        onClick={() => onToggleOfferStatus(offer.id)}
+                        onClick={() => onTogglePromotionsSection(offer.id)}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -83,13 +83,13 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
                           fontWeight: 600,
                           cursor: 'pointer',
                           border: 'none',
-                          backgroundColor: offer.isActive ? 'rgba(197, 160, 89, 0.15)' : '#fbf9f5',
-                          color: offer.isActive ? '#8f6f32' : '#767982'
+                          backgroundColor: offer.showInPromotions !== false ? 'rgba(197, 160, 89, 0.15)' : '#fbf9f5',
+                          color: offer.showInPromotions !== false ? '#8f6f32' : '#767982'
                         }}
-                        title="Click to toggle slideshow visibility"
+                        title="Show or hide this offer in the storefront Promotions section only. Product discounts stay live."
                       >
-                        {offer.isActive ? <Eye size={12} /> : <EyeOff size={12} />}
-                        <span>{offer.isActive ? 'IN SLIDESHOW' : 'HIDDEN'}</span>
+                        {offer.showInPromotions !== false ? <Eye size={12} /> : <EyeOff size={12} />}
+                        <span>{offer.showInPromotions !== false ? 'IN PROMOTIONS' : 'HIDDEN FROM PROMOTIONS'}</span>
                       </button>
                     </div>
 
@@ -115,9 +115,9 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
                     fontWeight: 700,
                     color: '#8f6f32'
                   }}>
-                    LKR {(offer.offerPriceLKR || 15500).toLocaleString()}
+                    {typeof offer.offerPriceLKR === 'number' ? `LKR ${offer.offerPriceLKR.toLocaleString()}` : 'Price not set'}
                   </span>
-                  {offer.originalPriceLKR && (
+                  {typeof offer.originalPriceLKR === 'number' && (
                     <span style={{ fontSize: '0.82rem', color: '#767982', textDecoration: 'line-through' }}>
                       LKR {offer.originalPriceLKR.toLocaleString()}
                     </span>
