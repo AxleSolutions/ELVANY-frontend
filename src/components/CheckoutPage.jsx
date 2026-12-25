@@ -1476,6 +1476,11 @@ export const CheckoutPage = ({
                         aria-invalid={Boolean(formErrors.phone)}
                         placeholder="e.g. 07XXXXXXXX or +947XXXXXXXX"
                       />
+                      {!formErrors.phone && (
+                        <div style={{ fontSize: '0.74rem', color: '#8f6f32', marginTop: '4px', fontWeight: 500 }}>
+                          Tip: If this number is on WhatsApp, please use it. We send order updates there.
+                        </div>
+                      )}
                       {formErrors.phone && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#dc2626', fontSize: '0.74rem', marginTop: '4px', fontWeight: 500 }}>
                           <AlertCircle size={12} color="#dc2626" />
@@ -2289,13 +2294,12 @@ export const CheckoutPage = ({
                     type="submit"
                     disabled={
                       isSubmitting ||
-                      (paymentMethod === 'bank' && !loggedInUser) ||
-                      (!isOnlinePayment && !paymentSlipFile)
+                                      (!isOnlinePayment && !paymentSlipFile)
                     }
                     className="btn-primary-gold checkout-confirm-action-btn"
                     style={{
-                      opacity: (isSubmitting || (paymentMethod === 'bank' && !loggedInUser) || (!isOnlinePayment && !paymentSlipFile)) ? 0.6 : 1,
-                      cursor: isSubmitting ? 'wait' : (!isOnlinePayment && !paymentSlipFile) || (paymentMethod === 'bank' && !loggedInUser) ? 'not-allowed' : 'pointer'
+                      opacity: (isSubmitting || (!isOnlinePayment && !paymentSlipFile)) ? 0.6 : 1,
+                      cursor: isSubmitting ? 'wait' : (!isOnlinePayment && !paymentSlipFile) ? 'not-allowed' : 'pointer'
                     }}
                   >
                     {isSubmitting ? (
@@ -2312,11 +2316,6 @@ export const CheckoutPage = ({
                       <>
                         <Sparkles size={16} color="#000000" />
                         <span>PAY IN 3 WITH KOKO • {formatLKR(grandTotal)}</span>
-                      </>
-                    ) : (paymentMethod === 'bank' && !loggedInUser) ? (
-                      <>
-                        <Lock size={16} />
-                        <span>LOG IN REQUIRED FOR BANK TRANSFER</span>
                       </>
                     ) : !paymentSlipFile ? (
                       <>
