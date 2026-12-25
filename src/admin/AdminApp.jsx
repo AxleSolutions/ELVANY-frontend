@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
-import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, ArrowLeft, Check, Loader2 } from 'lucide-react';
+import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, ArrowLeft, Check, Loader2, LogOut } from 'lucide-react';
 
 
 import { AdminSidebar } from './components/AdminSidebar';
@@ -54,7 +54,12 @@ import {
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import './admin.css';
 
-export const AdminApp = ({ 
+// Executive sessions end after this long without any interaction (best practice for back-office tools).
+const ADMIN_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+// Carries the reason for an automatic sign-out across the reload into the sign-in screen.
+const ADMIN_SIGNOUT_REASON_KEY = 'elvany_admin_signout_reason';
+
+export const AdminApp = ({
   offers = [], 
   onUpdateOffers,
   products: initialProducts = [],
@@ -108,7 +113,11 @@ export const AdminApp = ({
   // Admin Login Form State
   const [adminEmail, setAdminEmail] = useState('elvanywear@gmail.com');
   const [adminPassword, setAdminPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
+  const [loginError, setLoginError] = useState(() => {
+    const reason = sessionStorage.getItem(ADMIN_SIGNOUT_REASON_KEY);
+    sessionStorage.removeItem(ADMIN_SIGNOUT_REASON_KEY);
+    return reason === 'idle' ? 'You were signed out after 30 minutes of inactivity. Please sign in again.' : '';
+  });
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   useEffect(() => {
@@ -215,6 +224,41 @@ export const AdminApp = ({
     setIsAdminAuthorized(true);
     setIsLoggingIn(false);
   };
+
+  // Sign-out: confirmation dialog, then clear session and return to the sign-in screen.
+  const [isSignOutConfirmOpen, setIsSignOutConfirmOpen] = useState(false);
+
+  const performSignOut = (reason) => {
+    if (reason) sessionStorage.setItem(ADMIN_SIGNOUT_REASON_KEY, reason);
+    if (onLogout) {
+      onLogout();
+    } else {
+      setIsAdminAuthorized(false);
+    }
+  };
+
+  // Automatic sign-out after a period of inactivity. Any mouse, keyboard, scroll or touch resets the timer.
+  useEffect(() => {
+    if (!isAdminAuthorized) return undefined;
+
+    const activityEvents = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+    let idleTimer = null;
+
+    const expireSession = () => performSignOut('idle');
+    const resetIdleTimer = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(expireSession, ADMIN_IDLE_TIMEOUT_MS);
+    };
+
+    activityEvents.forEach((eventName) => window.addEventListener(eventName, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+
+    return () => {
+      clearTimeout(idleTimer);
+      activityEvents.forEach((eventName) => window.removeEventListener(eventName, resetIdleTimer));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdminAuthorized]);
 
   // Navigation State
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -916,6 +960,7 @@ export const AdminApp = ({
 
       {/* Sidebar */}
       <AdminSidebar
+        onSignOut={() => setIsSignOutConfirmOpen(true)}
         activeTab={activeTab}
         onSelectTab={(tabId) => {
           setActiveTab(tabId);
@@ -1125,7 +1170,75 @@ export const AdminApp = ({
         offers={localOffers}
       />
 
+      {/* Sign-out Confirmation */}
+      {isSignOutConfirmOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setIsSignOutConfirmOpen(false)}
+          style={{ zIndex: 10000, padding: '1.5rem', overflowY: 'auto' }}
+        >
+          <div
+            className="fitting-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-signout-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '420px', margin: 'auto', backgroundColor: '#101114', border: '1px solid var(--border-dark)', textAlign: 'center', padding: '2.4rem 2rem' }}
+          >
+            <div style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: '50%',
+              backgroundColor: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 1.2rem auto',
+              color: '#ef4444'
+            }}>
+              <LogOut size={22} />
+            </div>
 
+            <h3 id="admin-signout-title" style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', color: '#fff', marginBottom: '0.5rem' }}>
+              Sign out of the Executive Desk?
+            </h3>
+            <p style={{ color: 'var(--text-light-secondary)', fontSize: '0.84rem', lineHeight: 1.5, marginBottom: '2rem' }}>
+              Your session will end on this device and the orders, client and product data will be cleared from the screen. You will need your executive credentials to return.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <button
+                type="button"
+                className="btn-primary-gold"
+                onClick={() => {
+                  setIsSignOutConfirmOpen(false);
+                  performSignOut(null);
+                }}
+                style={{ width: '100%', justifyContent: 'center', padding: '0.9rem', backgroundColor: '#dc2626', borderColor: '#ef4444' }}
+              >
+                <span>YES, SIGN OUT</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSignOutConfirmOpen(false)}
+                autoFocus
+                style={{
+                  background: 'none',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: 'var(--text-light-muted)',
+                  padding: '0.75rem',
+                  borderRadius: '2px',
+                  cursor: 'pointer',
+                  fontSize: '0.8rem'
+                }}
+              >
+                Cancel &amp; Stay Signed In
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
