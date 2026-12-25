@@ -644,7 +644,7 @@ const safeSaveCartToLocalStorage = (cart) => {
       : (product.totalStock !== undefined ? Number(product.totalStock) : 999);
 
     if (maxAvailable <= 0) {
-      addToast(`"${productName}" (${chosenSize}) is currently Sold Out.`);
+      addToast(`"${productName}" (${chosenSize}) is currently out of stock.`);
       return;
     }
 

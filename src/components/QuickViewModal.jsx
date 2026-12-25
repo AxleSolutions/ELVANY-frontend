@@ -197,7 +197,7 @@ export const QuickViewModal = ({
                       cursor: isSoldOut ? 'not-allowed' : 'pointer',
                       textDecoration: isSoldOut ? 'line-through' : 'none'
                     }}
-                    title={isSoldOut ? `Size ${sz} is Sold Out` : `Size ${sz} (${sStock} available)`}
+                    title={isSoldOut ? `Size ${sz} is out of stock` : `Size ${sz} (${sStock} available)`}
                   >
                     {sz}
                   </button>
