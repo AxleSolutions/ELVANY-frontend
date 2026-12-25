@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, Copy, ExternalLink, PackageCheck, Truck, Clock, ShieldCheck, Mail, Phone, MapPin, Building2, UploadCloud, Sparkles, Download, Printer, Shirt, Layers, Eye, MessageSquare, Send, Tag } from 'lucide-react';
+import { X, Check, Copy, ExternalLink, PackageCheck, Truck, Clock, ShieldCheck, Mail, Phone, MapPin, Building2, UploadCloud, Sparkles, Download, Printer, Shirt, Layers, Eye, MessageSquare, Send } from 'lucide-react';
 import { getBespokeDesigns, getBespokeDesignById } from '../../services/dbService';
 import { downloadImageFile } from '../../lib/bespokeMockupGenerator';
 import { formatWhatsAppPhone, generateShippingWhatsAppMessage, generateWhatsAppUrl } from '../../lib/orderWhatsAppNotifier';
@@ -136,7 +136,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
             try {
               const res = await getBespokeDesignById(code);
               if (res) details[code] = res;
-            } catch (e) {}
+            } catch (e) { }
           }
         }
         setBespokeDetailsMap(details);
@@ -223,7 +223,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div 
+      <div
         className="admin-order-dialog"
         onClick={(e) => e.stopPropagation()}
       >
@@ -245,7 +245,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
         </div>
 
         <div className="admin-order-dialog-body">
-          
+
           {/* Top Status Pipeline Card */}
           <div className="admin-order-status-banner" style={{
             borderColor: selectedStatus.toLowerCase().includes('reject') ? 'rgba(239, 68, 68, 0.4)' : undefined,
@@ -254,7 +254,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
             <div>
               <span className="admin-field-label">CURRENT DISPATCH PIPELINE</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginTop: '4px' }}>
-                <span 
+                <span
                   className={`admin-status-badge ${selectedStatus.toLowerCase().replace(/[^a-z]/g, '-')}`}
                   style={{
                     backgroundColor: selectedStatus.toLowerCase().includes('reject') ? 'rgba(239, 68, 68, 0.15)' : undefined,
@@ -276,7 +276,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                         if (!isNaN(d.getTime())) {
                           t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
                         }
-                      } catch {}
+                      } catch { }
                     }
                     return t ? (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--gold-bright)', fontWeight: 600 }}>
@@ -667,11 +667,11 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
               {order.items.map((item, idx) => {
                 const isBespoke = item.isBespokeCustom || item.designCode || (item.title || '').includes('Bespoke') || (item.title || '').includes('Custom');
                 return (
-                  <div key={idx} className="admin-parcel-item-row" style={{ borderLeft: isBespoke ? '2px solid var(--gold-bright)' : 'none', paddingLeft: isBespoke ? '10px' : '0' }}>
-                    <img 
-                      src={item.image || item.product_image_url || '/images/tshirt_white.webp'} 
-                      alt={item.title} 
-                      className="admin-parcel-item-thumb" 
+                  <div key={idx} className="admin-parcel-item-row" style={{ borderLeft: isBespoke ? '2px solid var(--gold-bright)' : 'none' }}>
+                    <img
+                      src={item.image || item.product_image_url || '/images/tshirt_white.webp'}
+                      alt={item.title}
+                      className="admin-parcel-item-thumb"
                       style={{ width: '56px', height: '56px', objectFit: 'contain', background: '#ffffff', border: '1px solid var(--border-dark)' }}
                     />
                     <div style={{ flex: 1 }}>
@@ -700,28 +700,43 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
               })}
             </div>
 
-            {(order.voucherCode || order.voucherDiscountLKR > 0) && (
-              <div style={{
-                marginTop: '0.8rem',
-                padding: '0.65rem 0.9rem',
-                backgroundColor: 'rgba(143, 111, 50, 0.08)',
-                border: '1px solid var(--gold-border)',
-                borderRadius: '3px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Tag size={13} color="var(--gold-bright)" />
-                  <span style={{ fontSize: '0.78rem', color: '#121316', fontWeight: 600 }}>
-                    ATELIER VOUCHER APPLIED: <strong style={{ color: 'var(--gold-bright)', letterSpacing: '0.04em' }}>{order.voucherCode || 'GIFT'}</strong>
-                  </span>
+            {/* Order price breakdown: items, delivery, discounts, surcharge, total */}
+            {(() => {
+              const itemsSum = order.items.reduce((acc, i) => acc + (Number(i.priceLKR) || 0) * (Number(i.quantity) || 1), 0);
+              const subtotal = Number(order.subtotalLKR ?? itemsSum);
+              const delivery = Number(order.deliveryFeeLKR ?? order.shippingFeeLKR ?? order.deliveryAddress?.deliveryFeeLKR ?? 0);
+              const privilegeSavings = Number(order.savingsLKR || 0);
+              const voucherDiscount = Number(order.voucherDiscountLKR || 0);
+              const kokoSurcharge = Number(order.surchargeLKR || order.paymentSurchargeLKR || 0);
+              const total = Number(
+                order.grandTotalLKR || order.totalLKR ||
+                (subtotal + delivery + kokoSurcharge - privilegeSavings - voucherDiscount)
+              );
+              const fmt = (n) => `LKR ${Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+              const rows = [
+                { label: 'Items subtotal', value: fmt(subtotal) },
+                { label: 'Delivery fee', value: delivery > 0 ? fmt(delivery) : 'Complimentary' },
+                privilegeSavings > 0 && { label: 'Privilege savings', value: `- ${fmt(privilegeSavings)}`, discount: true },
+                voucherDiscount > 0 && { label: `Voucher${order.voucherCode ? ` (${order.voucherCode})` : ''}`, value: `- ${fmt(voucherDiscount)}`, discount: true },
+                kokoSurcharge > 0 && { label: 'Koko BNPL surcharge', value: fmt(kokoSurcharge) }
+              ].filter(Boolean);
+
+              return (
+                <div style={{ padding: '0.9rem 1.2rem 1rem', borderTop: '1px solid var(--border-dark)', backgroundColor: '#fbf9f5' }}>
+                  {rows.map((row) => (
+                    <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', fontSize: '0.82rem', padding: '0.25rem 0', color: row.discount ? '#16a34a' : 'var(--text-light-secondary)' }}>
+                      <span>{row.label}</span>
+                      <span style={{ fontWeight: 600, color: row.discount ? '#16a34a' : '#121316' }}>{row.value}</span>
+                    </div>
+                  ))}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border-dark)' }}>
+                    <span style={{ fontWeight: 700, color: '#121316' }}>Order total</span>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.1rem', color: 'var(--gold-bright)' }}>{fmt(total)}</span>
+                  </div>
                 </div>
-                <span style={{ fontSize: '0.85rem', color: '#4ade80', fontWeight: 700 }}>
-                  - LKR {Number(order.voucherDiscountLKR || 0).toLocaleString()}
-                </span>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* Bespoke Custom T-Shirts Production & Artwork Inspection */}
@@ -758,7 +773,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                   return (
                     <div key={cIdx} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', padding: '1.1rem' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.2rem', alignItems: 'center' }}>
-                        
+
                         {/* Rendered Multi-Angle Mockup Presentation Gallery */}
                         <BespokeItemAngleViewer
                           customItem={customItem}
@@ -772,7 +787,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                           <div style={{ fontSize: '0.88rem', color: '#121316', fontWeight: 600, marginBottom: '6px' }}>
                             {cut}
                           </div>
-                          
+
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '0.74rem', color: 'var(--text-light-secondary)', marginBottom: '10px' }}>
                             <div>• Fabric Grade: <strong style={{ color: '#121316' }}>{fabric}</strong></div>
                             <div>• Color: <strong style={{ color: '#121316' }}>{customItem.color || 'Pure Black'}</strong> ({customItem.size || 'L'} / {customItem.quantity || 1} pcs)</div>
@@ -926,12 +941,12 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
 
       {/* Luxury WhatsApp Customer Shipping Dispatch Modal */}
       {isWhatsAppModalOpen && (
-        <div 
+        <div
           className="modal-backdrop"
           onClick={() => setIsWhatsAppModalOpen(false)}
           style={{ zIndex: 10005, padding: '1.2rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
-          <div 
+          <div
             className="admin-dialog"
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -959,9 +974,9 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                   </div>
                 </div>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setIsWhatsAppModalOpen(false)} 
+              <button
+                type="button"
+                onClick={() => setIsWhatsAppModalOpen(false)}
                 className="admin-close-btn"
                 style={{ padding: '4px' }}
               >
@@ -1002,7 +1017,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                 <label style={{ display: 'block', fontSize: '0.72rem', color: '#25D366', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.06em' }}>
                   CUSTOMER WHATSAPP PHONE
                 </label>
-                <input 
+                <input
                   type="text"
                   value={whatsAppPhone}
                   onChange={(e) => setWhatsAppPhone(e.target.value)}
@@ -1051,7 +1066,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                 <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--gold-bright)', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.06em' }}>
                   CITYPAK WAYBILL / TRACKING #
                 </label>
-                <input 
+                <input
                   type="text"
                   value={trackingInput}
                   onChange={(e) => setTrackingInput(e.target.value)}
@@ -1070,7 +1085,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
               <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-light-secondary)', marginBottom: '0.35rem', letterSpacing: '0.06em' }}>
                 SPECIAL DISPATCH NOTE (OPTIONAL)
               </label>
-              <input 
+              <input
                 type="text"
                 value={whatsAppCustomNote}
                 onChange={(e) => setWhatsAppCustomNote(e.target.value)}

@@ -78,8 +78,11 @@ ${itemsList}
 ${trackingSection}
 ${customNoteSection}
 🌐 *CLIENT PASSPORT & ORDER STATUS:*
-You may also review your live order status and digital passport online:
+If you have an ELVANY account, log in to view your live order status and digital passport:
 ${typeof window !== 'undefined' ? window.location.origin : 'https://elvanywear.com'}/account
+
+If you do not have an account, visit our track order page to follow your parcel:
+${typeof window !== 'undefined' ? window.location.origin : 'https://elvanywear.com'}/track-order?orderId=${encodeURIComponent(orderId)}
 
 Thank you for selecting ELVANY. Our concierge remains at your disposal should you require styling or delivery assistance.
 
