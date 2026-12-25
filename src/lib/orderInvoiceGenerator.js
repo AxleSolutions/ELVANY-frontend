@@ -35,8 +35,8 @@ export function generateInvoiceHtml(order, isScreenView = false) {
   }
 
   const grandTotal = Number(
-    order?.grandTotalLKR || 
-    order?.totalLKR || 
+    order?.grandTotalLKR ||
+    order?.totalLKR ||
     (netPreSurcharge + (isKoko ? kokoSurcharge : 0))
   );
 
@@ -181,9 +181,9 @@ export function generateInvoiceHtml(order, isScreenView = false) {
             ${isKoko ? 'Koko Buy Now Pay Later' : (order.paymentMethod || 'Online Settlement').replace(/\s*\((3x|3)\s*Instalments?\)/gi, '')}
           </div>
           <div style="font-size: 11px; color: #55555c; margin-top: 6px; line-height: 1.45;">
-            ${(order.trackingNumber || order.tracking_number) 
-              ? `<strong style="color: #111215;">Waybill Tracking:</strong> ${order.trackingNumber || order.tracking_number} &bull; <span style="color: #8c6d2d;">track.citypak.lk</span>`
-              : 'Island-Wide White-Glove Courier Dispatch Guaranteed'}
+            ${(order.trackingNumber || order.tracking_number)
+      ? `<strong style="color: #111215;">Waybill Tracking:</strong> ${order.trackingNumber || order.tracking_number} &bull; <span style="color: #8c6d2d;">track.citypak.lk</span>`
+      : 'Island-Wide White-Glove Courier Dispatch Guaranteed'}
           </div>
         </div>
       </div>
@@ -302,7 +302,7 @@ export function generateInvoiceHtml(order, isScreenView = false) {
           ★ ELVANY NOBLE ATELIER CERTIFICATE OF AUTHENTICITY ★
         </div>
         <div>
-          This passport verifies genuine acquisition registered on www.elvanywear.com.<br/>
+          This passport verifies genuine acquisition registered on www.elvany.lk<br/>
           Concierge Assistance: <strong>elvanywear@gmail.com</strong> | <strong>+94 71 909 2726</strong> &bull; Sri Lanka
         </div>
       </div>

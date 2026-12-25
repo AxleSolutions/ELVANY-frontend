@@ -4,6 +4,7 @@ import { getBespokeDesigns, getBespokeDesignById } from '../../services/dbServic
 import { downloadImageFile } from '../../lib/bespokeMockupGenerator';
 import { formatWhatsAppPhone, generateShippingWhatsAppMessage, generateWhatsAppUrl } from '../../lib/orderWhatsAppNotifier';
 import { downloadOrderInvoice } from '../../lib/orderInvoiceGenerator';
+import { printOrderAddressLabels } from '../../lib/addressLabelPrinter';
 
 const BespokeItemAngleViewer = ({ customItem, linkedBespoke, itemCode, orderId }) => {
   const views = customItem?.views || linkedBespoke?.views || {};
@@ -483,6 +484,32 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                     <span>START TO SHIP (DISPATCH ORDER)</span>
                   </button>
                 )}
+
+                {/* Print Shipping Addresses (landscape: sender left, client right) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!order) return;
+                    const opened = printOrderAddressLabels(order);
+                    if (!opened) alert('Please allow pop-ups for this site to print the address sheet.');
+                  }}
+                  className="btn-secondary-outline"
+                  style={{
+                    padding: '0.65rem 1.1rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    gap: '5px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    borderColor: 'var(--gold-border)',
+                    color: '#121316',
+                    cursor: 'pointer'
+                  }}
+                  title="Print landscape sheet with ELVANY address (left) and client delivery address (right)"
+                >
+                  <MapPin size={13} />
+                  <span>PRINT ADDRESSES</span>
+                </button>
 
                 {/* Print Bill / Official Invoice PDF Button */}
                 <button
