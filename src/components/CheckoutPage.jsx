@@ -688,12 +688,11 @@ export const CheckoutPage = ({
         }
       }
 
-      // Persist order ID to client's local session history
+      // Guests only ever see the order they just placed: each new guest order replaces the previous one
+      // (and it is kept for this tab session only). Signed-in orders are found through the account email.
       try {
-        const storedIds = JSON.parse(localStorage.getItem('elvany_my_order_ids') || '[]');
-        if (newOrder.orderId && !storedIds.includes(newOrder.orderId)) {
-          storedIds.unshift(newOrder.orderId);
-          localStorage.setItem('elvany_my_order_ids', JSON.stringify(storedIds));
+        if (!isLoggedIn && newOrder.orderId) {
+          sessionStorage.setItem('elvany_my_order_ids', JSON.stringify([newOrder.orderId]));
         }
         localStorage.setItem('elvany_last_order_code', newOrder.orderId);
       } catch { }
