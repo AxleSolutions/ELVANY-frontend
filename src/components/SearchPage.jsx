@@ -181,7 +181,7 @@ export const SearchPage = ({
                   <div className="product-image-wrap">
                     {isOutOfStock ? (
                       <span className="product-badge" style={{ backgroundColor: 'rgba(239,68,68,0.9)', color: '#ffffff', border: '1px solid #ef4444' }}>
-                        SOLD OUT
+                        OUT OF STOCK
                       </span>
                     ) : product.badge ? (
                       <span className="product-badge">{product.badge}</span>
@@ -217,10 +217,10 @@ export const SearchPage = ({
                           border: isOutOfStock ? '1px solid var(--gold-bright)' : undefined,
                           color: isOutOfStock ? 'var(--gold-bright)' : undefined
                         }}
-                        title={isOutOfStock ? 'Garment sold out — Click to request re-issue' : 'Add default size to bag'}
+                        title={isOutOfStock ? 'Garment out of stock — Click to request re-issue' : 'Add default size to bag'}
                       >
                         {isOutOfStock ? (
-                          <span>SOLD OUT</span>
+                          <span>OUT OF STOCK</span>
                         ) : isJustAdded ? (
                           <>
                             <Check size={13} />

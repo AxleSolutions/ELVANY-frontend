@@ -168,7 +168,7 @@ export const RestockRequestModal = ({
                 lineHeight: 1.5,
                 margin: 0
               }}>
-                Express your acquisition interest for this sold-out piece. We use your request to measure collector demand for future limited production runs.
+                Express your acquisition interest for this out-of-stock piece. We use your request to measure collector demand for future limited production runs.
               </p>
             </div>
 

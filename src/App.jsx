@@ -644,7 +644,7 @@ const safeSaveCartToLocalStorage = (cart) => {
       : (product.totalStock !== undefined ? Number(product.totalStock) : 999);
 
     if (maxAvailable <= 0) {
-      addToast(`"${productName}" (${chosenSize}) is currently Sold Out.`);
+      addToast(`"${productName}" (${chosenSize}) is currently out of stock.`);
       return;
     }
 
@@ -816,8 +816,8 @@ const safeSaveCartToLocalStorage = (cart) => {
     setIsLogoutConfirmOpen(true);
   };
 
-  const confirmLogout = async () => {
-    setIsLogoutConfirmOpen(false);
+  // Clears every trace of the signed-in identity (state, storage, Supabase session).
+  const clearSignedInSession = async () => {
     const prevEmail = userProfile?.email;
     setUserProfile(null);
     localStorage.removeItem('elvany_auth_user');
@@ -833,8 +833,20 @@ const safeSaveCartToLocalStorage = (cart) => {
         console.warn('Sign out notice:', err);
       }
     }
+  };
+
+  const confirmLogout = async () => {
+    setIsLogoutConfirmOpen(false);
+    await clearSignedInSession();
     addToast('Signed out of ELVANY session.');
     triggerPageTransition('/');
+  };
+
+  // Admin sign-out: clear the session, then do a full reload back to the admin sign-in
+  // screen so no order, customer or product data stays in memory.
+  const handleAdminSignOut = async () => {
+    await clearSignedInSession();
+    window.location.replace('/elvanyadmin');
   };
 
 
@@ -990,7 +1002,7 @@ const safeSaveCartToLocalStorage = (cart) => {
                 userProfile={userProfile}
                 loggedInUser={loggedInUser}
                 onLoginSuccess={handleLoginSuccess}
-                onLogout={handleLogoutClick}
+                onLogout={handleAdminSignOut}
                 onNavigateHome={navigateToHome}
               />
             } 
@@ -1010,7 +1022,7 @@ const safeSaveCartToLocalStorage = (cart) => {
                 userProfile={userProfile}
                 loggedInUser={loggedInUser}
                 onLoginSuccess={handleLoginSuccess}
-                onLogout={handleLogoutClick}
+                onLogout={handleAdminSignOut}
                 onNavigateHome={navigateToHome}
               />
             } 
@@ -1030,7 +1042,7 @@ const safeSaveCartToLocalStorage = (cart) => {
                 userProfile={userProfile}
                 loggedInUser={loggedInUser}
                 onLoginSuccess={handleLoginSuccess}
-                onLogout={handleLogoutClick}
+                onLogout={handleAdminSignOut}
                 onNavigateHome={navigateToHome}
               />
             } 
@@ -1050,7 +1062,7 @@ const safeSaveCartToLocalStorage = (cart) => {
                 userProfile={userProfile}
                 loggedInUser={loggedInUser}
                 onLoginSuccess={handleLoginSuccess}
-                onLogout={handleLogoutClick}
+                onLogout={handleAdminSignOut}
                 onNavigateHome={navigateToHome}
               />
             } 

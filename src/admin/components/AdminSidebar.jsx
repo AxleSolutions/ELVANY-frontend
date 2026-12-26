@@ -1,10 +1,11 @@
 import React from 'react';
-import { LayoutDashboard, Shirt, ShoppingBag, Star, Users, Settings, ExternalLink, ShieldCheck, ChevronRight, Gift, Megaphone, Bell, Sparkles, Mail, Ticket } from 'lucide-react';
+import { LayoutDashboard, Shirt, ShoppingBag, Star, Users, Settings, ExternalLink, ShieldCheck, ChevronRight, Gift, Megaphone, Bell, Sparkles, Mail, Ticket, LogOut } from 'lucide-react';
 
-export const AdminSidebar = ({ 
-  activeTab, 
-  onSelectTab, 
-  onGoToStore, 
+export const AdminSidebar = ({
+  activeTab,
+  onSelectTab,
+  onGoToStore,
+  onSignOut,
   isCollapsed, 
   onToggleCollapse,
   productsCount = 5,
@@ -117,7 +118,18 @@ export const AdminSidebar = ({
 
       {/* Bottom Footer Actions */}
       <div className="admin-sidebar-footer">
-        <button 
+        <button
+          type="button"
+          className="admin-signout-btn"
+          onClick={onSignOut}
+          title="Sign out of the Atelier Executive Desk"
+          aria-label="Sign out"
+        >
+          <LogOut size={15} />
+          {!isCollapsed && <span>SIGN OUT</span>}
+        </button>
+
+        <button
           type="button" 
           className="admin-storefront-btn"
           onClick={onGoToStore}

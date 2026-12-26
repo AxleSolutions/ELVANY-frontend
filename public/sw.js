@@ -1,5 +1,6 @@
 // ELVANY — Haute Couture Progressive Web App Service Worker
-const CACHE_NAME = 'elvany-pwa-v6';
+// Bumped to v7 so browsers drop the cached copies of replaced images (e.g. the size chart).
+const CACHE_NAME = 'elvany-pwa-v7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -70,6 +71,23 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('cloudinary.com')
   ) {
     return; // Pass through directly to native browser network handler
+  }
+
+  // 2a. Size chart images are replaced in place (same URL), so always try the network first.
+  // The cache is only a fallback for offline use.
+  if (url.pathname.startsWith('/Size chart/')) {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
   }
 
   // 2. Google Fonts & Static Assets: Cache-First

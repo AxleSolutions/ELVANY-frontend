@@ -358,6 +358,32 @@
   color: var(--gold-sidebar);
 }
 
+.admin-signout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.7rem;
+  background-color: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #f87171;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-signout-btn:hover,
+.admin-signout-btn:focus-visible {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: #ef4444;
+  color: #fca5a5;
+  outline: none;
+}
+
 .admin-security-tag {
   display: flex;
   align-items: center;
@@ -574,13 +600,63 @@
   overflow-y: auto;
 }
 
+.admin-notifications-header {
+  justify-content: space-between;
+}
+
+.admin-notifications-close {
+  background: none;
+  border: none;
+  color: var(--text-light-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-notifications-close:hover,
+.admin-notifications-close:focus-visible {
+  color: #121316;
+  background-color: rgba(0, 0, 0, 0.06);
+  outline: none;
+}
+
 .admin-notification-item {
-  padding: 0.9rem 1.1rem;
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
   border-bottom: 1px solid var(--border-light);
+  padding: 0.9rem 1.1rem 0.9rem 0.9rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.admin-notification-item:hover,
+.admin-notification-item:focus-visible {
+  background-color: #f8f6f2;
+  outline: none;
 }
 
 .admin-notification-item.unread {
   background-color: #fdf8ee;
+  border-left-color: var(--gold-bright);
+}
+
+.admin-notification-type {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8f6f32;
+}
+
+.admin-notification-item:not(.unread) .admin-notification-type {
+  color: var(--text-light-muted);
 }
 
 .admin-profile-pill {

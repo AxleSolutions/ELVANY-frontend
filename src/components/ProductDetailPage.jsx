@@ -436,7 +436,7 @@ const ProductDetailPageInner = ({
               />
               {isGarmentOutOfStock ? (
                 <span className="pdp-badge-overlay" style={{ backgroundColor: 'rgba(239,68,68,0.9)', color: '#ffffff', border: '1px solid #ef4444' }}>
-                  SOLD OUT
+                  OUT OF STOCK
                 </span>
               ) : (
                 product.provenanceTag && <span className="pdp-badge-overlay">{product.provenanceTag}</span>
@@ -667,14 +667,14 @@ const ProductDetailPageInner = ({
                 </div>
                 {(() => {
                   if (isGarmentOutOfStock) {
-                    return <span style={{ color: '#ef4444', fontSize: '0.74rem', fontWeight: 700 }}>Currently Sold Out / Out of Stock</span>;
+                    return <span style={{ color: '#ef4444', fontSize: '0.74rem', fontWeight: 700 }}>Currently out of stock</span>;
                   }
                   const selectedSizeStock = (product.inventory && product.inventory[selectedSize] !== undefined)
                     ? Number(product.inventory[selectedSize])
                     : 0;
 
                   if (selectedSizeStock <= 0) {
-                    return <span style={{ color: '#ef4444', fontSize: '0.74rem', fontWeight: 600 }}>Size {selectedSize} Sold Out</span>;
+                    return <span style={{ color: '#ef4444', fontSize: '0.74rem', fontWeight: 600 }}>Size {selectedSize} out of stock</span>;
                   }
                   if (selectedSizeStock <= 3) {
                     return <span style={{ color: '#8f6f32', fontSize: '0.74rem', fontWeight: 700 }}>Only {selectedSizeStock} piece{selectedSizeStock > 1 ? 's' : ''} left in stock!</span>;
@@ -705,7 +705,7 @@ const ProductDetailPageInner = ({
                         cursor: isSoldOut ? 'not-allowed' : 'pointer',
                         textDecoration: isSoldOut ? 'line-through' : 'none'
                       }}
-                      title={isSoldOut ? `Size ${s} is Sold Out` : `Size ${s} (${sStock} available)`}
+                      title={isSoldOut ? `Size ${s} is out of stock` : `Size ${s} (${sStock} available)`}
                     >
                       <span>{s}</span>
                       {sStock > 0 && sStock <= 2 && (
@@ -804,7 +804,7 @@ const ProductDetailPageInner = ({
                     {!isAvailable ? (
                       <>
                         <Bell size={18} />
-                        <span>REQUEST RE-ISSUE (SOLD OUT)</span>
+                        <span>REQUEST RE-ISSUE (OUT OF STOCK)</span>
                       </>
                     ) : isJustAdded ? (
                       <>
