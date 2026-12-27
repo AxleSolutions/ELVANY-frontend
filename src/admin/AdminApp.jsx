@@ -1,3 +1,4 @@
+import { COURIER } from '../config/siteContent';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
@@ -700,7 +701,7 @@ export const AdminApp = ({
         tracking_number: trackingNumber !== null ? trackingNumber : prev.tracking_number
       }));
     }
-    const trackText = trackingNumber ? ` (Citypak #${trackingNumber})` : '';
+    const trackText = trackingNumber ? ` (${COURIER.name} #${trackingNumber})` : '';
     showToast(`Order #${orderId} status updated to: ${newStatus}${trackText}`);
     try {
       await updateOrderStatus(orderId, newStatus, trackingNumber);

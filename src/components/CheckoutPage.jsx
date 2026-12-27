@@ -65,7 +65,7 @@ import { CITIES_LIST } from './AccountPage';
 import { sendOrderConfirmationReceipt } from '../services/emailNotificationService';
 
 // Configurable delivery fee logic (Supports flat standard rates, city-based rates, or free thresholds)
-export const STANDARD_DELIVERY_FEE_LKR = 450;
+export const STANDARD_DELIVERY_FEE_LKR = 390;
 export const FREE_DELIVERY_THRESHOLD_LKR = 8500;
 
 export const calculateDeliveryFee = (subtotalAmount, selectedCity = '') => {
@@ -2294,7 +2294,7 @@ export const CheckoutPage = ({
                     type="submit"
                     disabled={
                       isSubmitting ||
-                                      (!isOnlinePayment && !paymentSlipFile)
+                      (!isOnlinePayment && !paymentSlipFile)
                     }
                     className="btn-primary-gold checkout-confirm-action-btn"
                     style={{

@@ -1,3 +1,4 @@
+import { COURIER } from '../config/siteContent';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Home, Package, User, Sliders, LogOut, Check, ArrowRight, ArrowLeft, KeyRound, Mail, Phone, Lock, Link2, Unlink, Plus, Trash2, MapPin, AlertTriangle, X, Star, Clock, ShieldCheck, RefreshCw, ShoppingBag, Maximize2, Sparkles, Download, Truck, ExternalLink, Eye, FileText, Receipt, Loader2, CreditCard, Ruler } from 'lucide-react';
@@ -797,10 +798,10 @@ export const AccountPage = ({
                             <span>VIEW DETAILS</span>
                           </button>
 
-                          {/* Citypak Live Tracking Button (Right Aligned) */}
+                          {/* SLPost Live Tracking Button (Right Aligned) */}
                           {((order.status || '').toLowerCase().includes('shipped') || (order.status || '').toLowerCase().includes('transit') || isDelivered) && (order.trackingNumber || order.tracking_number) && (
                             <a
-                              href={`https://track.citypak.lk/track?tracking_number=${encodeURIComponent(order.trackingNumber || order.tracking_number)}`}
+                              href={`${COURIER.trackingUrl}?tracking_number=${encodeURIComponent(order.trackingNumber || order.tracking_number)}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="btn-primary-gold"
@@ -815,7 +816,7 @@ export const AccountPage = ({
                                 whiteSpace: 'nowrap',
                                 boxShadow: '0 2px 10px rgba(197, 160, 89, 0.2)'
                               }}
-                              title={`Track Citypak Parcel #${order.trackingNumber || order.tracking_number}`}
+                              title={`Track ${COURIER.name} Parcel #${order.trackingNumber || order.tracking_number}`}
                             >
                               <span>TRACK ORDER</span>
                               <ExternalLink size={12} />
@@ -2106,7 +2107,7 @@ export const AccountPage = ({
                     <Truck size={18} color="#8f6f32" />
                     <div>
                       <span style={{ fontSize: '0.68rem', color: '#8f6f32', fontWeight: 700, letterSpacing: '0.08em', display: 'block' }}>
-                        CITYPAK COURIER TRACKING
+                        {COURIER.upperName} COURIER TRACKING
                       </span>
                       <span style={{ fontSize: '0.84rem', color: '#121316', fontFamily: 'monospace', fontWeight: 700 }}>
                         {inspectingOrderDetails.trackingNumber || inspectingOrderDetails.tracking_number}
@@ -2115,7 +2116,7 @@ export const AccountPage = ({
                   </div>
 
                   <a
-                    href={`https://track.citypak.lk/track?tracking_number=${encodeURIComponent(inspectingOrderDetails.trackingNumber || inspectingOrderDetails.tracking_number)}`}
+                    href={`${COURIER.trackingUrl}?tracking_number=${encodeURIComponent(inspectingOrderDetails.trackingNumber || inspectingOrderDetails.tracking_number)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-primary-gold"

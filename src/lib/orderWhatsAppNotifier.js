@@ -1,3 +1,4 @@
+import { COURIER } from '../config/siteContent';
 /**
  * Utilities for formatting WhatsApp dispatch and shipping messages for ELVANY orders.
  */
@@ -54,11 +55,11 @@ export const generateShippingWhatsAppMessage = (order, trackingNumber = null, cu
 
   const trackingSection = activeTracking ? `
 🚚 *LIVE COURIER TRACKING:*
-• Courier: *Citypak Express*
+• Courier: *${COURIER.name} Express*
 • Tracking / Waybill No: *${activeTracking}*
-• Live Tracking URL: https://track.citypak.lk/track?tracking_number=${encodeURIComponent(activeTracking)}` : `
+• Live Tracking URL: ${COURIER.trackingUrl}?tracking_number=${encodeURIComponent(activeTracking)}` : `
 🚚 *DISPATCH STATUS:*
-• Courier: *Citypak Express*
+• Courier: *${COURIER.name} Express*
 • Status: *Dispatched from Atelier*`;
 
   const customNoteSection = customNote && customNote.trim() ? `\n📝 *ATELIER DISPATCH NOTE:*\n${customNote.trim()}\n` : '';
@@ -67,7 +68,7 @@ export const generateShippingWhatsAppMessage = (order, trackingNumber = null, cu
 
 Dear ${customerName},
 
-We are pleased to inform you that your order *#${orderId}* has been meticulously inspected, hand-packed, and officially handed over to our express courier partner (*Citypak Courier*) for priority delivery to *${destination}*.
+We are pleased to inform you that your order *#${orderId}* has been meticulously inspected, hand-packed, and officially handed over to our express courier partner (*${COURIER.name} Courier*) for priority delivery to *${destination}*.
 
 📦 *PARCEL SUMMARY:*
 ${itemsList}
