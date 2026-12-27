@@ -157,7 +157,7 @@ export const Hero = ({ onExploreClick }) => {
           </div>
 
           {/* Segmented Gold Progress Dash Indicators */}
-          <div className="hero-progress-group">
+          {/* <div className="hero-progress-group">
             {HERO_SLIDES.map((slide, idx) => (
               <button
                 key={slide.id}
@@ -172,7 +172,7 @@ export const Hero = ({ onExploreClick }) => {
                   </span>
                 </div>
 
-                {/* Progress Track */}
+                
                 <div className="hero-progress-track">
                   {idx === currentSlide ? (
                     <div
@@ -188,7 +188,7 @@ export const Hero = ({ onExploreClick }) => {
                 </div>
               </button>
             ))}
-          </div>
+          </div> */}
 
         </div>
       </div>
