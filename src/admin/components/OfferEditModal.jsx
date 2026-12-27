@@ -1,7 +1,45 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Save, Sparkles, Tag, Gift, Percent, Image, DollarSign, Clock, Calendar, Flame } from 'lucide-react';
 
-export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], offers = [] }) => {
+// Garment stock = sum of per-size inventory, falling back to the stored total
+const getGarmentStock = (product) => {
+  const sizes = product?.inventory && typeof product.inventory === 'object' ? Object.values(product.inventory) : [];
+  if (sizes.length > 0) return sizes.reduce((sum, qty) => sum + (Number(qty) || 0), 0);
+  return Number(product?.totalStock) || 0;
+};
+
+// Units sold since the offer was created, counted from live orders (cancelled orders excluded)
+const countOfferSales = (orders, { productId, code, createdAt }) => {
+  const since = createdAt ? new Date(createdAt).getTime() : NaN;
+  if (Number.isNaN(since)) return null;
+  let total = 0;
+  (orders || []).forEach(order => {
+    if (order.status === 'Cancelled') return;
+    const placed = new Date(order.created_at || order.createdAt || 0).getTime();
+    if (!(placed >= since)) return;
+    (order.items || []).forEach(item => {
+      const matchesProduct = productId && String(item.productId ?? item.id) === String(productId);
+      const matchesCode = !productId && code && item.offerCode
+        && String(item.offerCode).toUpperCase() === String(code).toUpperCase();
+      if (matchesProduct || matchesCode) total += Number(item.quantity || item.qty || 1);
+    });
+  });
+  return total;
+};
+
+// Remaining = allocation not yet sold, never more than the garment stock still on the shelf
+const computeRemaining = (allocation, sold, garmentStock) => {
+  const left = Math.max(0, allocation - sold);
+  return garmentStock === null ? left : Math.min(left, garmentStock);
+};
+
+export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], offers = [], orders = [] }) => {
+  // Sold units are never typed in: they come from orders placed after the offer was created
+  const getSoldUnits = (productId, code, currentFormData) => {
+    if (!offer) return 0;
+    const counted = countOfferSales(orders, { productId, code, createdAt: offer.createdAt || offer.created_at });
+    return counted ?? Math.max(0, parseInt(currentFormData.soldUnits, 10) || 0);
+  };
   // Kept in a ref so a background offers refresh can't reset the form mid-edit
   const offersRef = useRef(offers);
   offersRef.current = offers;
@@ -22,7 +60,7 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], 
     originalPriceLKR: 0,
     offerPriceLKR: 0,
     discountTag: 'SAVE LKR 3,000',
-    soldUnits: 13,
+    soldUnits: 0,
     remainingUnits: 12,
     totalAllocation: 25,
     availableSizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
@@ -111,7 +149,7 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], 
         originalPriceLKR: defOrigPrice,
         offerPriceLKR: defOfferPrice,
         discountTag: `SAVE LKR ${(defOrigPrice - defOfferPrice).toLocaleString()}`,
-        soldUnits: 13,
+        soldUnits: 0,
         remainingUnits: 12,
         totalAllocation: 25,
         availableSizes: defSizes,
@@ -191,9 +229,20 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], 
       computedEndsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
     }
 
-    const sold = Math.max(0, parseInt(formData.soldUnits !== undefined ? formData.soldUnits : 0, 10));
-    const remain = Math.max(0, parseInt(formData.remainingUnits !== undefined ? formData.remainingUnits : 12, 10));
-    const totalAlloc = Math.max(sold + remain, parseInt(formData.totalAllocation, 10) || (sold + remain) || 25);
+    const sold = getSoldUnits(formData.productId, formData.code, formData);
+    const allocation = Math.max(0, parseInt(formData.totalAllocation, 10) || 0);
+    const linkedProduct = formData.productId ? products.find(p => String(p.id) === String(formData.productId)) : null;
+    const garmentStock = linkedProduct ? getGarmentStock(linkedProduct) : null;
+    if (allocation < 1 || allocation < sold) {
+      window.alert(`Allocation must be at least 1 unit and cannot be below the ${sold} units already sold.`);
+      return;
+    }
+    if (garmentStock !== null && allocation > garmentStock) {
+      window.alert(`Only ${garmentStock} units are available in stock for this garment.`);
+      return;
+    }
+    const remain = computeRemaining(allocation, sold, garmentStock);
+    const totalAlloc = allocation;
 
     const finalOffer = {
       ...formData,
@@ -371,93 +420,122 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], 
               </div>
             </div>
 
-            {/* Scarcity / Units Allocation */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-              gap: '1rem',
-              backgroundColor: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid var(--border-dark)',
-              padding: '1rem',
-              borderRadius: '2px'
-            }}>
-              <div className="form-group" style={{ margin: 0 }}>
-                <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Units Already Sold</span>
-                  <span style={{ fontSize: '0.68rem', color: '#f87171' }}>🔥 Sold count</span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="500"
-                  value={formData.soldUnits !== undefined ? formData.soldUnits : 13}
-                  onChange={(e) => {
-                    const newSold = Math.max(0, parseInt(e.target.value, 10) || 0);
-                    const currentRemain = Math.max(0, parseInt(formData.remainingUnits !== undefined ? formData.remainingUnits : 12, 10));
-                    setFormData(prev => ({
-                      ...prev,
-                      soldUnits: newSold,
-                      totalAllocation: newSold + currentRemain
-                    }));
-                  }}
-                  className="form-input admin-input"
-                  style={{ color: '#f87171', fontWeight: 600 }}
-                />
-              </div>
+            {/* Scarcity / Units Allocation: garment stock -> allocation -> sold -> remaining (auto) */}
+            {(() => {
+              const linkedProduct = formData.productId
+                ? products.find(p => String(p.id) === String(formData.productId))
+                : null;
+              const garmentStock = linkedProduct ? getGarmentStock(linkedProduct) : null;
+              const sold = getSoldUnits(formData.productId, formData.code, formData);
+              const allocation = Math.max(0, parseInt(formData.totalAllocation, 10) || 0);
+              const maxAllocation = garmentStock;
+              const overAllocated = maxAllocation !== null && allocation > maxAllocation;
+              const remaining = computeRemaining(allocation, sold, garmentStock);
+              const valueBoxStyle = {
+                fontWeight: 600,
+                color: '#121316',
+                padding: '0.5rem 0.7rem',
+                border: '1px solid var(--border-dark)',
+                borderRadius: '2px',
+                minHeight: '2.4rem',
+                display: 'flex',
+                alignItems: 'center'
+              };
+              const hintStyle = { fontSize: '0.7rem', marginTop: '4px' };
 
-              <div className="form-group" style={{ margin: 0 }}>
-                <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Units Remaining in Batch</span>
-                  <span style={{ fontSize: '0.68rem', color: 'var(--gold-bright)' }}>Live stock</span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="500"
-                  value={formData.remainingUnits !== undefined ? formData.remainingUnits : 12}
-                  onChange={(e) => {
-                    const newRemain = Math.max(0, parseInt(e.target.value, 10) || 0);
-                    const currentSold = Math.max(0, parseInt(formData.soldUnits !== undefined ? formData.soldUnits : 13, 10));
-                    setFormData(prev => ({
-                      ...prev,
-                      remainingUnits: newRemain,
-                      totalAllocation: currentSold + newRemain
-                    }));
-                  }}
-                  className="form-input admin-input"
-                  style={{ color: '#121316', fontWeight: 600 }}
-                />
-              </div>
+              return (
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                  gap: '1rem',
+                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid var(--border-dark)',
+                  padding: '1rem',
+                  borderRadius: '2px'
+                }}>
+                  {/* 1. Available garment stock */}
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Garment Stock Available</span>
+                      <span style={{ fontSize: '0.68rem', color: 'var(--gold-bright)' }}>Live stock</span>
+                    </label>
+                    <div style={valueBoxStyle}>
+                      {linkedProduct ? `${garmentStock} units in stock` : 'No garment linked'}
+                    </div>
+                    {!linkedProduct && (
+                      <div style={{ ...hintStyle, color: '#767982' }}>Link a catalog garment to allocate from its stock</div>
+                    )}
+                  </div>
 
-              <div className="form-group" style={{ margin: 0 }}>
-                <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Total Batch Allocation</span>
-                  <span style={{ fontSize: '0.68rem', color: '#767982' }}>Sold + Remaining</span>
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="500"
-                  value={formData.totalAllocation || ((formData.soldUnits || 0) + (formData.remainingUnits || 0)) || 25}
-                  onChange={(e) => {
-                    const newTotal = Math.max(1, parseInt(e.target.value, 10) || 1);
-                    const currentSold = Math.max(0, parseInt(formData.soldUnits !== undefined ? formData.soldUnits : 0, 10));
-                    const newRemain = Math.max(0, newTotal - currentSold);
-                    setFormData(prev => ({
-                      ...prev,
-                      totalAllocation: newTotal,
-                      remainingUnits: newRemain
-                    }));
-                  }}
-                  className="form-input admin-input"
-                  style={{ color: '#121316', fontWeight: 600 }}
-                />
-              </div>
-            </div>
+                  {/* 2. Units allocated to this offer */}
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Allocate to Offer</span>
+                      <span style={{ fontSize: '0.68rem', color: '#767982' }}>Units set aside</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max={maxAllocation ?? 500}
+                      value={formData.totalAllocation}
+                      onChange={(e) => {
+                        const next = Math.max(0, parseInt(e.target.value, 10) || 0);
+                        setFormData(prev => ({
+                          ...prev,
+                          totalAllocation: next,
+                          remainingUnits: computeRemaining(next, getSoldUnits(prev.productId, prev.code, prev), garmentStock)
+                        }));
+                      }}
+                      className="form-input admin-input"
+                      style={{ color: overAllocated ? '#dc2626' : '#121316', fontWeight: 600 }}
+                    />
+                    {maxAllocation !== null && (
+                      <div style={{ ...hintStyle, color: overAllocated ? '#dc2626' : '#767982' }}>
+                        {overAllocated
+                          ? `Cannot exceed available stock (${maxAllocation})`
+                          : `Max ${maxAllocation} (available stock)`}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 3. Units sold: automatic, from orders placed after the offer was created */}
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Units Already Sold</span>
+                      <span style={{ fontSize: '0.68rem', color: '#f87171' }}>🔥 Automatic</span>
+                    </label>
+                    <div style={{ ...valueBoxStyle, color: '#dc2626' }}>
+                      {sold} sold
+                    </div>
+                    <div style={{ ...hintStyle, color: '#767982' }}>
+                      {offer ? 'Counted from orders placed since this offer was created' : 'Starts at 0 once the offer is live'}
+                    </div>
+                  </div>
+
+                  {/* 4. Remaining: automatic */}
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Units Remaining</span>
+                      <span style={{ fontSize: '0.68rem', color: 'var(--gold-bright)' }}>Automatic</span>
+                    </label>
+                    <div style={{ ...valueBoxStyle, color: remaining === 0 ? '#dc2626' : '#121316' }}>
+                      {remaining} units
+                    </div>
+                    <div style={{ ...hintStyle, color: '#767982' }}>
+                      {remaining === 0
+                        ? 'Allocation used up: offer ends'
+                        : linkedProduct
+                          ? 'Allocation minus sold, capped by garment stock'
+                          : 'Allocation minus sold'}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Live Storefront Red Line Scarcity Preview */}
             {(() => {
-              const previewSold = Math.max(0, parseInt(formData.soldUnits !== undefined ? formData.soldUnits : 0, 10));
+              const previewSold = getSoldUnits(formData.productId, formData.code, formData);
               const previewRemain = Math.max(0, parseInt(formData.remainingUnits !== undefined ? formData.remainingUnits : 0, 10));
               const previewTotal = Math.max(1, Math.max(parseInt(formData.totalAllocation, 10) || 1, previewSold + previewRemain));
               

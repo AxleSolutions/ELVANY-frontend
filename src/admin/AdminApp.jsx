@@ -1172,6 +1172,7 @@ export const AdminApp = ({
         onSave={handleSaveOffer}
         products={products}
         offers={localOffers}
+        orders={orders}
       />
 
       {/* Sign-out Confirmation */}
