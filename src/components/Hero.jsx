@@ -6,19 +6,19 @@ const HERO_SLIDES = [
     id: 'heavyweight',
     title: 'The signature essential T-shirt, engineered to hold its structure',
     description: 'Designed with durable premium fabric and reinforced non-sag collars for sharp everyday wear.',
-    image: '/images/hero_tshirt.webp'
+    image: '/images/head-2.webp'
   },
   {
     id: 'sea-island',
     title: 'Smooth comfort meeting contemporary style',
     description: 'Crafted with refined, breathable yarns offering a clean silhouette, comfortable touch, and effortless drape.',
-    image: '/images/tshirt_white.webp'
+    image: '/images/head-3.webp'
   },
   {
     id: 'oversized',
     title: 'A sculpted drop-shoulder cut that never collapses',
     description: 'Precision-calibrated drape and proportioned sleeves designed for clean modern tailoring and effortless layering.',
-    image: '/images/tshirt_oversized.webp'
+    image: '/images/head-4.webp'
   }
 ];
 
@@ -44,7 +44,7 @@ export const Hero = ({ onExploreClick }) => {
   };
 
   return (
-    <section 
+    <section
       className="hero-section"
       style={{
         position: 'relative',
@@ -73,8 +73,8 @@ export const Hero = ({ onExploreClick }) => {
               pointerEvents: 'none'
             }}
           >
-            <img 
-              src={slide.image} 
+            <img
+              src={slide.image}
               alt={slide.title}
               fetchPriority={idx === 0 ? 'high' : 'auto'}
               loading="eager"
@@ -92,16 +92,16 @@ export const Hero = ({ onExploreClick }) => {
       })}
 
       {/* High-Clarity Cinematic Gradient Overlays */}
-      <div 
-        className="hero-gradient-overlay" 
+      <div
+        className="hero-gradient-overlay"
         style={{
           position: 'absolute',
           inset: 0,
           background: 'linear-gradient(90deg, rgba(11, 11, 12, 0.88) 0%, rgba(11, 11, 12, 0.62) 42%, rgba(11, 11, 12, 0.18) 72%, rgba(11, 11, 12, 0.02) 100%)',
           zIndex: 3
-        }} 
+        }}
       />
-      <div 
+      <div
         className="hero-gradient-vignette"
         style={{
           position: 'absolute',
@@ -116,7 +116,7 @@ export const Hero = ({ onExploreClick }) => {
 
       <div className="container hero-container">
         <div className="hero-content">
-          
+
           {/* Atelier Eyebrow Subheader Badge */}
           <div className="hero-eyebrow-tag">
             <span className="hero-eyebrow-line" />
@@ -147,7 +147,7 @@ export const Hero = ({ onExploreClick }) => {
 
           {/* Static CTA Action Button */}
           <div className="hero-cta-wrap">
-            <button 
+            <button
               className="btn-primary-gold hero-cta-btn"
               onClick={onExploreClick}
             >
@@ -175,12 +175,12 @@ export const Hero = ({ onExploreClick }) => {
                 {/* Progress Track */}
                 <div className="hero-progress-track">
                   {idx === currentSlide ? (
-                    <div 
+                    <div
                       key={`progress-${currentSlide}`}
                       className="hero-progress-fill"
                       style={{
                         animationDuration: `${SLIDE_DURATION}ms`
-                      }} 
+                      }}
                     />
                   ) : idx < currentSlide ? (
                     <div style={{ width: '100%', height: '100%', backgroundColor: 'rgba(197, 160, 89, 0.45)' }} />
