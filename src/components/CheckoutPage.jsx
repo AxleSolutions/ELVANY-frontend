@@ -44,6 +44,7 @@ import {
   getPayHereParameters,
   launchPayHerePayment,
   confirmCardPayment,
+  waitForPaymentResult,
   getPaymentGatewayConfig
 } from '../services/payhereService';
 import {
@@ -707,6 +708,19 @@ export const CheckoutPage = ({
           await launchPayHerePayment(payHereParams, {
             onCompleted: async (completedOrderId) => {
               try {
+                // The popup only says it finished. The signed server notification decides the outcome,
+                // so the order is placed only when PayHere reports status_code 2.
+                const payment = await waitForPaymentResult(completedOrderId || newOrder.orderId);
+                if (payment.state !== 'success') {
+                  setCardPaymentError(
+                    payment.state === 'failed'
+                      ? 'Payment failed. Your card was not charged and no order was placed. Please try again or choose another payment method.'
+                      : 'We have not received confirmation of your payment yet. No order has been placed. Please do not pay again; check your email or contact us with your order reference ' + (completedOrderId || newOrder.orderId) + '.'
+                  );
+                  setIsSubmitting(false);
+                  return;
+                }
+
                 await confirmCardPayment(completedOrderId || newOrder.orderId);
                 const verifiedOrder = {
                   ...newOrder,
@@ -750,9 +764,15 @@ export const CheckoutPage = ({
                 setIsSubmitting(false);
               }
             },
-            onDismissed: () => {
+            onDismissed: async () => {
+              // A failed payment also closes the popup: check what PayHere reported before assuming the customer cancelled
+              const payment = await waitForPaymentResult(newOrder.orderId, { timeoutMs: 4000, intervalMs: 1000 });
               setIsSubmitting(false);
-              setCardPaymentError('PayHere payment modal closed. Your order details are retained so you can try again anytime.');
+              setCardPaymentError(
+                payment.state === 'failed'
+                  ? 'Payment failed. Your card was not charged and no order was placed. Please try again or choose another payment method.'
+                  : 'PayHere payment window closed. No order was placed. Please try again.'
+              );
             },
             onError: (err) => {
               setIsSubmitting(false);
@@ -1970,6 +1990,24 @@ export const CheckoutPage = ({
                           {cardPaymentError}
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {paymentMethod === 'card' && cardPaymentError && (
+                    <div
+                      role="alert"
+                      style={{
+                        marginTop: '0.75rem',
+                        padding: '0.65rem 0.85rem',
+                        backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                        borderRadius: '3px',
+                        color: '#dc2626',
+                        fontSize: '0.8rem',
+                        lineHeight: 1.5
+                      }}
+                    >
+                      {cardPaymentError}
                     </div>
                   )}
 
