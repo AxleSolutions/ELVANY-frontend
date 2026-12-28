@@ -190,7 +190,7 @@ export const PromotionsSection = ({
                 soldPercent = 100;
               } else if (effectiveTotal > 0) {
                 const rawRatio = Math.round((sold / effectiveTotal) * 100);
-                soldPercent = Math.min(98, Math.max(4, rawRatio));
+                soldPercent = Math.min(98, Math.max(sold > 0 ? 4 : 0, rawRatio));
               }
 
               return (

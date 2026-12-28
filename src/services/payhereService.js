@@ -59,6 +59,31 @@ export async function getPayHereParameters(orderData) {
 }
 
 /**
+ * Ask the backend what PayHere reported to the notify URL for this order.
+ * Polls until the result is final (success / failed) or the wait runs out.
+ * Resolves { state: 'success' | 'pending' | 'failed' | 'unknown', statusCode }.
+ * PayHere codes: 2 success, 0 pending, -1 canceled, -2 failed, -3 chargedback.
+ */
+export async function waitForPaymentResult(orderId, { timeoutMs = 45000, intervalMs = 2000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  let last = { state: 'unknown', statusCode: null };
+
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/payment/payhere-status/${encodeURIComponent(orderId)}`);
+      if (res.ok) {
+        last = await res.json();
+        if (last.state === 'success' || last.state === 'failed') return last;
+      }
+    } catch (err) {
+      console.warn('Payment status check notice:', err);
+    }
+    await new Promise(resolve => setTimeout(resolve, intervalMs));
+  }
+  return last;
+}
+
+/**
  * Inform backend that client successfully completed PayHere payment flow
  */
 export async function confirmCardPayment(orderId, paymentDetails = {}) {

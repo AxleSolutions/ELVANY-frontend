@@ -6,7 +6,7 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
 
   return (
     <div className="admin-view-container">
-      
+
       {/* Top Action Bar */}
       <div className="admin-action-bar">
         <div>
@@ -14,14 +14,14 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
             Per-Item Privileges & Offers Slideshow
           </h2>
           <p style={{ fontSize: '0.78rem', color: '#52545c', margin: '4px 0 0 0' }}>
-            {activeCount > 0 
-              ? `Currently ${activeCount} item ${activeCount === 1 ? 'offer is' : 'offers are'} rotating in the interactive slideshow below the hero section.` 
+            {activeCount > 0
+              ? `Currently ${activeCount} item ${activeCount === 1 ? 'offer is' : 'offers are'} rotating in the interactive slideshow below the hero section.`
               : 'No active offers. The promotional section is automatically hidden from the storefront.'}
           </p>
         </div>
 
-        <button 
-          type="button" 
+        <button
+          type="button"
           className="btn-primary-gold"
           onClick={() => onOpenModal(null)}
           style={{ whiteSpace: 'nowrap' }}
@@ -49,8 +49,8 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
           </div>
         ) : (
           offers.map((offer) => (
-            <div 
-              key={offer.id} 
+            <div
+              key={offer.id}
               className={`admin-review-card ${offer.isActive ? 'featured' : ''}`}
               style={{
                 borderLeft: offer.isActive ? '3px solid #8f6f32' : '1px solid #e8e2d8'
@@ -59,9 +59,9 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
               <div>
                 {/* Header with Item Thumbnail */}
                 <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1rem' }}>
-                  <img 
-                    src={offer.productImage || '/images/hero_tshirt.webp'} 
-                    alt={offer.productName} 
+                  <img
+                    src={offer.productImage || '/images/hero_tshirt.webp'}
+                    alt={offer.productName}
                     style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '3px', backgroundColor: '#f5f1ea', border: '1px solid #e8e2d8' }}
                   />
                   <div style={{ flex: 1 }}>
@@ -154,7 +154,8 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
                     soldPercent = 100;
                   } else if (effectiveTotal > 0) {
                     const rawRatio = Math.round((sold / effectiveTotal) * 100);
-                    soldPercent = Math.min(remaining > 0 ? 98 : 100, Math.max(4, rawRatio));
+                    // Show a sliver only once something has sold; 0 sold must read 0%
+                    soldPercent = Math.min(remaining > 0 ? 98 : 100, Math.max(sold > 0 ? 4 : 0, rawRatio));
                   }
 
                   return (
@@ -163,7 +164,7 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <Flame size={13} color="#ef4444" />
                           <span style={{ color: '#121316', fontWeight: 600 }}>
-                            <strong style={{ color: '#dc2626' }}>{sold} sold</strong> • <strong style={{ color: '#121316' }}>{remaining} remaining</strong> ({effectiveTotal} total batch)
+                            <strong style={{ color: '#dc2626' }}>{sold} sold</strong> • <strong style={{ color: '#121316' }}>{remaining} remaining</strong>
                           </span>
                         </div>
                         <span style={{ fontSize: '0.68rem', color: '#b91c1c', fontWeight: 700, background: '#fee2e2', padding: '2px 6px', borderRadius: '2px' }}>
@@ -206,8 +207,8 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
                     <div style={{ marginTop: '0.6rem', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.7rem', padding: '4px 9px', borderRadius: '4px', backgroundColor: isExpired ? 'var(--status-danger-bg)' : '#fdf8ee', color: isExpired ? 'var(--status-danger-text)' : 'var(--gold-bright)', border: isExpired ? '1px solid var(--status-danger-border)' : '1px solid var(--gold-border)' }}>
                       <span>{isExpired ? '⚠️ EXPIRED' : '⏳ ACTIVE TIMER:'}</span>
                       <span>
-                        {isExpired 
-                          ? 'Auto-hidden from slideshow & discount deactivated storefront-wide' 
+                        {isExpired
+                          ? 'Auto-hidden from slideshow & discount deactivated storefront-wide'
                           : `${days > 0 ? `${days}d ` : ''}${hours}h ${mins}m remaining (Ends ${new Date(expiry).toLocaleDateString()})`}
                       </span>
                     </div>

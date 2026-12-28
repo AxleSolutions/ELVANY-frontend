@@ -1,3 +1,4 @@
+import { COURIER, LABELS } from '../../config/siteContent';
 import React, { useState, useEffect } from 'react';
 import { X, Check, Copy, ExternalLink, PackageCheck, Truck, Clock, ShieldCheck, Mail, Phone, MapPin, Building2, UploadCloud, Sparkles, Download, Printer, Shirt, Layers, Eye, MessageSquare, Send } from 'lucide-react';
 import { getBespokeDesigns, getBespokeDesignById } from '../../services/dbService';
@@ -187,7 +188,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
     if (nextStatus === selectedStatus) return;
     const isShipped = nextStatus === 'Shipped (In Transit)';
     const promptMsg = isShipped
-      ? `Advance Order #${order.orderId} to "${nextStatus}"?\n\nEnter or confirm Citypak Waybill tracking number (leave blank if none):`
+      ? `Advance Order #${order.orderId} to "${nextStatus}"?\n\nEnter or confirm ${COURIER.name} Waybill tracking number (leave blank if none):`
       : `Are you sure you wish to change Order #${order.orderId} status from "${selectedStatus}" to:\n"${nextStatus}"?`;
 
     if (isShipped) {
@@ -379,7 +380,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
             </div>
           )}
 
-          {/* Citypak Courier Tracking & Dispatch Integration Card */}
+          {/* SLPost Courier Tracking & Dispatch Integration Card */}
           <div style={{
             backgroundColor: '#fbf9f5',
             border: (selectedStatus === 'Shipped (In Transit)' || trackingInput) ? '1px solid var(--gold-bright)' : '1px solid var(--border-dark)',
@@ -391,7 +392,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: 'var(--gold-bright)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.1em' }}>
                 <Truck size={16} />
-                <span>CITYPAK COURIER EXPRESS DISPATCH & TRACKING</span>
+                <span>{LABELS.courierDispatchHeading}</span>
               </div>
               <span style={{
                 fontSize: '0.68rem',
@@ -409,7 +410,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                 <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-light-secondary)', marginBottom: '0.4rem', letterSpacing: '0.06em' }}>
-                  CITYPAK WAYBILL / TRACKING NUMBER
+                  {COURIER.upperName} WAYBILL / TRACKING NUMBER
                 </label>
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                   <input
@@ -444,7 +445,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                       type="button"
                       className="btn-secondary-outline"
                       onClick={() => {
-                        if (window.confirm(`Remove Citypak tracking number from Order #${order.orderId}?`)) {
+                        if (window.confirm(`Remove ${COURIER.name} tracking number from Order #${order.orderId}?`)) {
                           setTrackingInput('');
                           handleStatusChange(selectedStatus, '');
                         }
@@ -478,7 +479,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                       color: '#000000',
                       fontWeight: 800
                     }}
-                    title="Mark order as Shipped and activate Citypak tracking for the client"
+                    title={`Mark order as Shipped and activate ${COURIER.name} tracking for the client`}
                   >
                     <Truck size={14} />
                     <span>START TO SHIP (DISPATCH ORDER)</span>
@@ -560,7 +561,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
 
                 {trackingInput && (
                   <a
-                    href={`https://track.citypak.lk/track?tracking_number=${encodeURIComponent(trackingInput.trim())}`}
+                    href={`${COURIER.trackingUrl}?tracking_number=${encodeURIComponent(trackingInput.trim())}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-secondary-outline"
@@ -574,9 +575,9 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                       borderColor: 'var(--gold-border)',
                       color: 'var(--gold-bright)'
                     }}
-                    title="Open live Citypak tracking search in a new tab"
+                    title={`Open live ${COURIER.name} tracking search in a new tab`}
                   >
-                    <span>TEST ON CITYPAK</span>
+                    <span>{LABELS.testTrackingLong}</span>
                     <ExternalLink size={12} />
                   </a>
                 )}
@@ -584,7 +585,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
             </div>
 
             <div style={{ marginTop: '0.8rem', fontSize: '0.74rem', color: 'var(--text-light-muted)' }}>
-              ✦ Once added and status is updated to <strong>Shipped (In Transit)</strong>, the customer's "My Orders" portal displays a prominent <strong>TRACK WITH CITYPAK</strong> button that automatically opens their delivery progress.
+              ✦ Once added and status is updated to <strong>Shipped (In Transit)</strong>, the customer's "My Orders" portal displays a prominent <strong>{LABELS.trackWithCourier}</strong> button that automatically opens their delivery progress.
             </div>
           </div>
 
@@ -1064,7 +1065,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--gold-bright)', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.06em' }}>
-                  CITYPAK WAYBILL / TRACKING #
+                  {COURIER.upperName} WAYBILL / TRACKING #
                 </label>
                 <input
                   type="text"
@@ -1151,7 +1152,7 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
 
               {trackingInput && (
                 <a
-                  href={`https://track.citypak.lk/track?tracking_number=${encodeURIComponent(trackingInput.trim())}`}
+                  href={`${COURIER.trackingUrl}?tracking_number=${encodeURIComponent(trackingInput.trim())}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-secondary-outline"
@@ -1165,9 +1166,9 @@ export const OrderDetailsModal = ({ isOpen, onClose, order, onUpdateStatus }) =>
                     color: 'var(--gold-bright)',
                     borderColor: 'var(--gold-border)'
                   }}
-                  title="Verify Citypak live tracking webpage"
+                  title={`Verify ${COURIER.name} live tracking webpage`}
                 >
-                  <span>TEST CITYPAK</span>
+                  <span>{LABELS.testTrackingShort}</span>
                   <ExternalLink size={12} />
                 </a>
               )}

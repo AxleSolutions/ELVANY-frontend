@@ -1,3 +1,4 @@
+import { COURIER } from '../config/siteContent';
 import React, { useState } from 'react';
 import { Search, Copy, Check, ExternalLink, Filter, Truck, PackageCheck, Clock, Eye, Edit2, X, AlertTriangle, ChevronLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
 import { CreateOrderModal } from './components/CreateOrderModal';
@@ -336,11 +337,11 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                           ))}
                         </select>
 
-                        {/* Citypak Tracking Waybill Pill with Edit Capability */}
+                        {/* SLPost Tracking Waybill Pill with Edit Capability */}
                         {(order.trackingNumber || order.tracking_number) ? (
                           <div style={{ marginTop: '5px', display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
                             <a
-                              href={`https://track.citypak.lk/track?tracking_number=${encodeURIComponent(order.trackingNumber || order.tracking_number)}`}
+                              href={`${COURIER.trackingUrl}?tracking_number=${encodeURIComponent(order.trackingNumber || order.tracking_number)}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               style={{
@@ -357,7 +358,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                                 fontFamily: 'monospace',
                                 fontWeight: 700
                               }}
-                              title="Click to track live on Citypak"
+                              title={`Click to track live on ${COURIER.name}`}
                               onClick={(e) => e.stopPropagation()}
                             >
                               <Truck size={11} />
@@ -385,7 +386,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                                 alignItems: 'center',
                                 gap: '2px'
                               }}
-                              title="Edit / Change Citypak Tracking Number"
+                              title={`Edit / Change ${COURIER.name} Tracking Number`}
                             >
                               <Edit2 size={10} />
                               <span>Edit</span>
@@ -413,10 +414,10 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                                 alignItems: 'center',
                                 gap: '4px'
                               }}
-                              title="Attach Citypak Waybill tracking number"
+                              title={`Attach ${COURIER.name} Waybill tracking number`}
                             >
                               <Truck size={10} />
-                              <span>+ Citypak Waybill</span>
+                              <span>+ {COURIER.name} Waybill</span>
                             </button>
                           </div>
                         ) : null}
@@ -545,7 +546,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Truck size={18} color="var(--gold-bright)" />
                 <h3 style={{ fontSize: '1.1rem', color: '#121316', margin: 0, fontWeight: 600 }}>
-                  {pendingChange.isEditingTrackingOnly ? 'Edit Citypak Tracking Number' : 'Confirm Order Status Change'}
+                  {pendingChange.isEditingTrackingOnly ? `Edit ${COURIER.name} Tracking Number` : 'Confirm Order Status Change'}
                 </h3>
               </div>
               <button
@@ -591,11 +592,11 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
               </div>
             )}
 
-            {/* Conditional Citypak Waybill Input */}
+            {/* Conditional SLPost Waybill Input */}
             {(pendingChange.isEditingTrackingOnly || pendingChange.targetStatus === 'Shipped (In Transit)' || pendingChange.trackingNumber) && (
               <div style={{ marginBottom: '1.5rem' }}>
                 <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--gold-bright)', marginBottom: '0.4rem', letterSpacing: '0.06em', fontWeight: 600 }}>
-                  CITYPAK WAYBILL / TRACKING NUMBER
+                  {COURIER.upperName} WAYBILL / TRACKING NUMBER
                 </label>
                 <input
                   type="text"
@@ -617,7 +618,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
                 />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-light-muted)' }}>
-                    Auto-searched on <strong style={{ color: '#121316' }}>track.citypak.lk</strong> by the customer.
+                    Auto-searched on <strong style={{ color: '#121316' }}>{COURIER.trackingHost}</strong> by the customer.
                   </span>
                   {pendingChange.trackingNumber && (
                     <button

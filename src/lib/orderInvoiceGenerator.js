@@ -1,3 +1,4 @@
+import { COURIER } from '../config/siteContent';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { MAIN_LOGO_BASE64 } from './mainLogoBase64.js';
@@ -182,7 +183,7 @@ export function generateInvoiceHtml(order, isScreenView = false) {
           </div>
           <div style="font-size: 11px; color: #55555c; margin-top: 6px; line-height: 1.45;">
             ${(order.trackingNumber || order.tracking_number)
-      ? `<strong style="color: #111215;">Waybill Tracking:</strong> ${order.trackingNumber || order.tracking_number} &bull; <span style="color: #8c6d2d;">track.citypak.lk</span>`
+      ? `<strong style="color: #111215;">Waybill Tracking:</strong> ${order.trackingNumber || order.tracking_number} &bull; <span style="color: #8c6d2d;">${COURIER.trackingHost}</span>`
       : 'Island-Wide White-Glove Courier Dispatch Guaranteed'}
           </div>
         </div>

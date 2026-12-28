@@ -1,3 +1,4 @@
+import { COURIER } from '../config/siteContent';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Home, ArrowLeft, Search, Truck, MapPin, CreditCard, Tag, ExternalLink, Check, Loader2, X } from 'lucide-react';
@@ -296,7 +297,7 @@ export const TrackOrderPage = () => {
                     <Truck size={18} color="#8f6f32" />
                     <div>
                       <span style={{ fontSize: '0.68rem', color: '#8f6f32', fontWeight: 700, letterSpacing: '0.08em', display: 'block' }}>
-                        CITYPAK COURIER TRACKING
+                        {COURIER.upperName} COURIER TRACKING
                       </span>
                       <span style={{ fontSize: '0.84rem', color: '#121316', fontFamily: 'monospace', fontWeight: 700 }}>
                         {order.trackingNumber}
@@ -304,7 +305,7 @@ export const TrackOrderPage = () => {
                     </div>
                   </div>
                   <a
-                    href={`https://track.citypak.lk/track?tracking_number=${encodeURIComponent(order.trackingNumber)}`}
+                    href={`${COURIER.trackingUrl}?tracking_number=${encodeURIComponent(order.trackingNumber)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-primary-gold"
