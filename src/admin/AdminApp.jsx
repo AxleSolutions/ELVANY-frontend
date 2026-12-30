@@ -13,6 +13,7 @@ import { OrdersManager } from './OrdersManager';
 import { ReviewsModeration } from './ReviewsModeration';
 import { CustomersCRM } from './CustomersCRM';
 import { ConciergeSettings } from './ConciergeSettings';
+import { StoreConfigManager } from './StoreConfigManager';
 import { OffersManager } from './OffersManager';
 import { VouchersManager } from './VouchersManager';
 import { PopupAdManager } from './PopupAdManager';
@@ -1176,6 +1177,10 @@ export const AdminApp = ({
                 <CustomersCRM
                   customers={customers}
                 />
+              )}
+
+              {activeTab === 'storeConfig' && (
+                <StoreConfigManager onSaved={() => showToast('Store configuration saved.')} />
               )}
 
               {activeTab === 'settings' && (

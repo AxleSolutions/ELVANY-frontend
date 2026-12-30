@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Shirt, ShoppingBag, Star, Users, Settings, ExternalLink, ShieldCheck, ChevronRight, Gift, Megaphone, Bell, Sparkles, Mail, Ticket, LogOut } from 'lucide-react';
+import { LayoutDashboard, Shirt, ShoppingBag, Star, Users, Settings, ExternalLink, ShieldCheck, ChevronRight, Gift, Megaphone, Bell, Sparkles, Mail, Ticket, LogOut, SlidersHorizontal } from 'lucide-react';
 
 export const AdminSidebar = ({
   activeTab,
@@ -47,6 +47,7 @@ export const AdminSidebar = ({
     {
       label: 'SYSTEM',
       items: [
+        { id: 'storeConfig', label: 'Store Configuration', icon: SlidersHorizontal, badge: null },
         { id: 'settings', label: 'Settings', icon: Settings, badge: null }
       ]
     }

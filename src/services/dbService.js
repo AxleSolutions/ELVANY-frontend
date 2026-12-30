@@ -3587,3 +3587,36 @@ export async function redeemVoucher(code, orderId, customerEmail = '') {
 
 
 
+
+
+/**
+ * =========================================================================
+ * STORE CONFIGURATION (delivery fee, free-delivery threshold, ...)
+ * Stored in the backend `store_config` table; the backend also uses these
+ * values when it prices an order.
+ * =========================================================================
+ */
+
+/** Read all store settings from the backend. Throws if the backend is unreachable. */
+export async function fetchStoreConfig() {
+  const res = await fetch(`${getApiUrl()}/settings`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.success === false || !body.data) {
+    throw new Error(body.message || `Could not load store settings (status ${res.status})`);
+  }
+  return body.data;
+}
+
+/** Save (a subset of) the store settings. Throws with the server's message on failure. */
+export async function saveStoreConfig(values) {
+  const res = await fetch(`${getApiUrl()}/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(values)
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.success === false) {
+    throw new Error(body.message || `Settings save failed with status ${res.status}`);
+  }
+  return body.data;
+}

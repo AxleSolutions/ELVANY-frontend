@@ -155,6 +155,7 @@ export const AdminHeader = ({
       case 'reviews': return 'Client Evaluations & Moderation';
       case 'customers': return 'Private Client Registry & CRM';
       case 'restockRequests': return 'Garment Re-Issue Demand Hub';
+      case 'storeConfig': return 'Store Configuration';
       case 'settings': return 'Brand & Concierge Settings';
       default: return 'Atelier Backoffice';
     }

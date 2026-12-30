@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Trash2, ArrowRight, ShieldCheck, Sparkles, Check, ShoppingBag, Plus, Minus, Tag, Gift, Eye, Download, Maximize2, Layers } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { downloadImageFile } from '../lib/bespokeMockupGenerator';
+import { useStoreConfig } from '../lib/storeConfig';
 
 export const CartDrawer = ({
   isOpen,
@@ -64,6 +65,8 @@ export const CartDrawer = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [shouldRender, isClosing]);
 
+  const { freeDeliveryThresholdLKR: freeShippingThreshold, standardDeliveryFeeLKR } = useStoreConfig();
+
   if (!shouldRender) return null;
 
   const handleExploreCapsule = () => {
@@ -98,7 +101,6 @@ export const CartDrawer = ({
   }, 0);
 
   const originalSubtotal = subtotal + totalSavings;
-  const freeShippingThreshold = 8500;
 
   const handleCheckoutClick = () => {
     handleAnimatedClose(() => {
@@ -460,7 +462,7 @@ export const CartDrawer = ({
                 <div className="cart-subtotal-row sub">
                   <span>Island-Wide Delivery</span>
                   <span style={{ color: '#96763a', fontWeight: 600 }}>
-                    {subtotal >= freeShippingThreshold ? 'Complimentary Courier' : `LKR 380 (Free over ${formatLKR(freeShippingThreshold)})`}
+                    {subtotal >= freeShippingThreshold ? 'Complimentary Courier' : `LKR ${standardDeliveryFeeLKR} (Free over ${formatLKR(freeShippingThreshold)})`}
                   </span>
                 </div>
 

@@ -3,11 +3,9 @@ import { X, Plus, Trash2, Loader2, Building2, Copy, Check, Download, Smartphone 
 import { ELVANY_BANK_ACCOUNT } from '../../data/bankAccount';
 import { CITIES_LIST } from '../../data/cities';
 import { validateVoucher, isOfferActive } from '../../services/dbService';
+import { useStoreConfig, calculateDeliveryFee } from '../../lib/storeConfig';
 import { calculateKokoAmounts, KOKO_SURCHARGE_PERCENT } from '../../services/kokoService';
 
-// Delivery rules mirror CheckoutPage.jsx (calculateDeliveryFee). Keep them in sync.
-const STANDARD_DELIVERY_FEE_LKR = 390;
-const FREE_DELIVERY_THRESHOLD_LKR = 8500;
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL'];
 const FALLBACK_IMAGE = '/images/hero_tshirt.webp';
 
@@ -93,6 +91,7 @@ const Field = ({ label, required, error, full, children }) => (
 );
 
 export const CreateOrderModal = ({ products = [], offers = [], existingOrderIds = [], onClose, onSubmit }) => {
+  const storeConfig = useStoreConfig();
   const [form, setForm] = useState(EMPTY_FORM);
   const [lines, setLines] = useState([createLine()]);
   const [productSearch, setProductSearch] = useState('');
@@ -184,7 +183,7 @@ export const CreateOrderModal = ({ products = [], offers = [], existingOrderIds 
       };
     })
     .filter(Boolean);
-  const deliveryFee = subtotal <= 0 || subtotal >= FREE_DELIVERY_THRESHOLD_LKR ? 0 : STANDARD_DELIVERY_FEE_LKR;
+  const deliveryFee = calculateDeliveryFee(subtotal, storeConfig);
   // Voucher discount, same rules as the checkout: delivery is charged on the pre-discount subtotal
   const voucherDiscount = appliedVoucher
     ? appliedVoucher.discountType === 'percentage'
