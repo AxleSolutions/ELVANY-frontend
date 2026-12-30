@@ -86,11 +86,13 @@ export const AdminApp = ({
   }, [popupAdSettings]);
 
   const handleSavePopupAd = async (updatedSettings) => {
-    setLocalPopupAd(updatedSettings);
+    // One save only: the parent handler persists it, otherwise save directly. Errors reach the popup page.
     if (onUpdatePopupAdSettings) {
-      onUpdatePopupAdSettings(updatedSettings);
+      await onUpdatePopupAdSettings(updatedSettings);
+    } else {
+      await savePopupAdSettings(updatedSettings);
     }
-    await savePopupAdSettings(updatedSettings);
+    setLocalPopupAd(updatedSettings);
     window.dispatchEvent(new CustomEvent('elvany_popup_ad_updated', { detail: updatedSettings }));
     showToast(`Entrance popup advertisement ${updatedSettings.enabled ? 'activated' : 'deactivated'}!`);
   };

@@ -76,8 +76,9 @@ export function App() {
   const [popupAdSettings, setPopupAdSettings] = useState({ ...DEFAULT_POPUP_AD, enabled: false });
 
   const handleUpdatePopupAd = async (updated) => {
+    const saved = await savePopupAdSettings(updated); // throws if the database save fails
     setPopupAdSettings(updated);
-    await savePopupAdSettings(updated);
+    return saved;
   };
 
   // Authentication State persisted via localStorage & Supabase
