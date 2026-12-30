@@ -453,6 +453,7 @@ export const AdminApp = ({
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState(null);
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
+  const [presetOfferProductId, setPresetOfferProductId] = useState(null);
 
   // Toast Notification
   const [toastMessage, setToastMessage] = useState(null);
@@ -463,8 +464,9 @@ export const AdminApp = ({
   };
 
   // Offers Actions (Live Database Persisted)
-  const handleOpenOfferModal = (offer = null) => {
+  const handleOpenOfferModal = (offer = null, presetProductId = null) => {
     setEditingOffer(offer);
+    setPresetOfferProductId(presetProductId);
     setIsOfferModalOpen(true);
   };
 
@@ -1058,6 +1060,7 @@ export const AdminApp = ({
               {activeTab === 'offers' && (
                 <OffersManager
                   offers={localOffers}
+                  products={products}
                   onOpenModal={handleOpenOfferModal}
                   onToggleOfferStatus={handleToggleOfferStatus}
                   onTogglePromotionsSection={handleTogglePromotionsSection}
@@ -1176,6 +1179,7 @@ export const AdminApp = ({
         products={products}
         offers={localOffers}
         orders={orders}
+        presetProductId={presetOfferProductId}
       />
 
       {/* Sign-out Confirmation */}

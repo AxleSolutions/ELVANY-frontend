@@ -1,7 +1,7 @@
 import React from 'react';
-import { Plus, Edit, Trash2, Tag, Check, Eye, EyeOff, Sparkles, Gift, Flame, ShoppingBag } from 'lucide-react';
+import { Plus, Power, Edit, Trash2, Tag, Check, Eye, EyeOff, Sparkles, Gift, Flame, ShoppingBag } from 'lucide-react';
 
-export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, onTogglePromotionsSection, onDeleteOffer }) => {
+export const OffersManager = ({ offers = [], products = [], onOpenModal, onToggleOfferStatus, onTogglePromotionsSection, onDeleteOffer }) => {
   const activeCount = offers.filter(o => o.isActive && o.showInPromotions !== false).length;
 
   return (
@@ -224,6 +224,17 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
 
 
                 <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  {onToggleOfferStatus && (
+                    <button
+                      type="button"
+                      className="admin-icon-action-btn"
+                      onClick={() => onToggleOfferStatus(offer.id)}
+                      title={offer.isActive ? 'Disable this promotion' : 'Enable this promotion'}
+                      style={{ color: offer.isActive ? 'var(--status-success-text)' : 'var(--status-danger-text)' }}
+                    >
+                      <Power size={14} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="admin-icon-action-btn"
@@ -247,6 +258,49 @@ export const OffersManager = ({ offers = [], onOpenModal, onToggleOfferStatus, o
           ))
         )}
       </div>
+
+      {/* Apply Promotion: garments with no promotion yet */}
+      {(() => {
+        const taken = new Set(offers.filter(o => o.productId).map(o => String(o.productId)));
+        const free = products.filter(p => !taken.has(String(p.id)) && p.is_active !== false && p.status !== 'Draft' && p.status !== 'Archived');
+        if (free.length === 0) return null;
+        return (
+          <div className="admin-card" style={{ marginTop: '1.5rem', padding: '1.2rem 1.4rem' }}>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', color: '#121316', margin: '0 0 0.8rem 0', fontWeight: 600 }}>
+              Apply Promotion to a Garment
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              {free.map(product => (
+                <div key={product.id} style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
+                    <img
+                      src={product.image || product.images?.[0] || '/images/hero_tshirt.webp'}
+                      alt=""
+                      style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '3px', border: '1px solid #e8e2d8' }}
+                      onError={(e) => { e.target.src = '/images/hero_tshirt.webp'; }}
+                    />
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ fontSize: '0.84rem', color: '#121316', display: 'block' }}>{product.title || product.name}</strong>
+                      <span style={{ fontSize: '0.72rem', color: '#767982' }}>
+                        LKR {Number(product.originalPriceLKR || product.priceLKR || 0).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-primary-gold"
+                    onClick={() => onOpenModal(null, product.id)}
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    <Tag size={13} />
+                    <span>APPLY PROMOTION</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );
