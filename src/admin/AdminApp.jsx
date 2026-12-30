@@ -1147,6 +1147,7 @@ export const AdminApp = ({
                 <OrdersManager
                   orders={orders}
                   products={products}
+                  offers={localOffers}
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onViewOrder={handleViewOrder}
                   onCreateOrder={handleCreateOrder}

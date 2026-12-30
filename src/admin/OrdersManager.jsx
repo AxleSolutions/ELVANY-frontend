@@ -22,7 +22,7 @@ const getPageItems = (current, total) => {
   return items;
 };
 
-export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onViewOrder, onCreateOrder, onRefresh, isRefreshing = false }) => {
+export const OrdersManager = ({ orders, products = [], offers = [], onUpdateOrderStatus, onViewOrder, onCreateOrder, onRefresh, isRefreshing = false }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedId, setCopiedId] = useState(null);
@@ -515,6 +515,7 @@ export const OrdersManager = ({ orders, products = [], onUpdateOrderStatus, onVi
       {isCreateOpen && (
         <CreateOrderModal
           products={products}
+          offers={offers}
           existingOrderIds={orders.map((o) => o.orderId)}
           onClose={() => setIsCreateOpen(false)}
           onSubmit={handleCreateSubmit}
