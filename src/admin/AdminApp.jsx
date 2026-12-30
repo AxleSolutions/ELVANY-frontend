@@ -540,6 +540,42 @@ export const AdminApp = ({
     setIsProductModalOpen(true);
   };
 
+  // Keeps any offer linked to this garment in step with its latest price/name, and tells the admin
+  const syncOffersWithGarment = async (product) => {
+    const linked = localOffers.filter(o => o.productId && String(o.productId) === String(product.id));
+    if (linked.length === 0) return;
+    const newOriginal = parseFloat(product.originalPriceLKR ?? product.price ?? product.priceLKR);
+    if (!Number.isFinite(newOriginal) || newOriginal <= 0) return;
+    const updatedOffers = [];
+    for (const offer of linked) {
+      const discountValue = Number(offer.discountValue) || 0;
+      const newOfferPrice = offer.discountType === 'percentage'
+        ? Math.round(newOriginal * (1 - discountValue / 100))
+        : Math.max(0, newOriginal - discountValue);
+      const changed = Number(offer.originalPriceLKR) !== newOriginal
+        || Number(offer.offerPriceLKR) !== newOfferPrice
+        || offer.productName !== product.title;
+      if (!changed) continue;
+      try {
+        const persisted = await saveOffer({
+          ...offer,
+          productName: product.title,
+          originalPriceLKR: newOriginal,
+          offerPriceLKR: newOfferPrice
+        });
+        updatedOffers.push({ ...offer, ...persisted, productName: product.title, originalPriceLKR: newOriginal, offerPriceLKR: newOfferPrice });
+      } catch (err) {
+        console.warn('Offer sync error:', err);
+        showToast(`Garment saved, but offer "${offer.title}" could not be updated: ${err?.message || 'unknown error'}`);
+      }
+    }
+    if (updatedOffers.length === 0) return;
+    const next = localOffers.map(o => updatedOffers.find(u => u.id === o.id) || o);
+    setLocalOffers(next);
+    if (onUpdateOffers) onUpdateOffers(next);
+    showToast(`Garment updated. Offer section updated to match: ${updatedOffers.map(o => `"${o.title}"`).join(', ')} (now LKR ${updatedOffers[0].offerPriceLKR.toLocaleString()}).`);
+  };
+
   const handleSaveProduct = async (savedData) => {
     try {
       const persisted = await saveProduct(savedData);
@@ -574,6 +610,7 @@ export const AdminApp = ({
           return next;
         });
         showToast(`Garment "${savedData.title}" updated in database.`);
+        await syncOffersWithGarment(mergedProduct);
       } else {
         setProducts(prev => {
           const next = [mergedProduct, ...prev];
