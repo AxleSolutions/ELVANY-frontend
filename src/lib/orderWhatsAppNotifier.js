@@ -41,12 +41,12 @@ export const generateShippingWhatsAppMessage = (order, trackingNumber = null, cu
   // Extract items list
   const itemsList = Array.isArray(order.items) && order.items.length > 0
     ? order.items.map(item => {
-        const title = item.title || item.name || 'Haute Garment';
-        const size = item.size || item.selectedSize || item.sizeCode || '';
-        const qty = item.quantity || 1;
-        const sizeStr = size ? ` [Size ${size}]` : '';
-        return `• ${title}${sizeStr} × ${qty}`;
-      }).join('\n')
+      const title = item.title || item.name || 'Haute Garment';
+      const size = item.size || item.selectedSize || item.sizeCode || '';
+      const qty = item.quantity || 1;
+      const sizeStr = size ? ` [Size ${size}]` : '';
+      return `• ${title}${sizeStr} × ${qty}`;
+    }).join('\n')
     : '• ELVANY Signature Capsule Garment';
 
   const destination = order.customerLocation || order.shippingAddress?.city || 'Sri Lanka';
@@ -90,7 +90,7 @@ Thank you for selecting ELVANY. Our concierge remains at your disposal should yo
 Warmest regards,
 *ELVANY Atelier Desk*
 Sri Lanka
-WhatsApp Concierge: +94 71 909 2726`;
+WhatsApp Concierge: +94 76 529 3943`;
 };
 
 /**

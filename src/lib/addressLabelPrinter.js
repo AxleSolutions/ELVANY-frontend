@@ -15,7 +15,7 @@ export const SENDER_DETAILS = {
     'Kurunegala 60000',
     'Sri Lanka'
   ],
-  phone: '+94 71 909 2726',
+  phone: '+94 76 529 3943',
   email: 'elvanywear@gmail.com',
   website: 'www.elvany.lk'
 };
