@@ -520,8 +520,16 @@ export async function createOrder(orderPayload, paymentSlipFile = null, { throwO
       if (json.success && json.data) {
         return { ...completeOrder, ...json.data };
       }
+    } else if (res.status >= 400 && res.status < 500) {
+      // The server rejected the order (bad price, voucher, quantity...). Do NOT retry via
+      // the direct-database fallback below, or the rejected values would be saved anyway.
+      const rejection = await res.json().catch(() => ({}));
+      const err = new Error(rejection.message || 'The order was rejected. Please refresh your cart and try again.');
+      err.isOrderRejection = true;
+      throw err;
     }
   } catch (apiErr) {
+    if (apiErr?.isOrderRejection) throw apiErr;
     console.warn('Backend API order creation notice:', apiErr);
   }
 

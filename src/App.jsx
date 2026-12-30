@@ -771,7 +771,7 @@ const safeSaveCartToLocalStorage = (cart) => {
       } catch (err) {
         console.error('Order creation error:', err);
         // Callers that must not lose the order (e.g. a paid Koko order) handle the failure themselves
-        if (throwOnFailure) throw err;
+        if (throwOnFailure || err?.isOrderRejection) throw err;
         setOrdersList((prev) => [newOrder, ...prev]);
       }
     }

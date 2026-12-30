@@ -917,7 +917,7 @@ export const CheckoutPage = ({
       setConfirmedOrder(newOrder);
     } catch (err) {
       console.error('Order placement error:', err);
-      alert('We encountered an issue registering your order. Please retry.');
+      alert(err?.isOrderRejection ? err.message : 'We encountered an issue registering your order. Please retry.');
     } finally {
       if (!isOnlinePayment) {
         setIsSubmitting(false);
