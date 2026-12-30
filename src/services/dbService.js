@@ -169,7 +169,7 @@ export async function getProducts() {
     }
 
     const basePrice = parseFloat(p.base_price_lkr || p.price || 18500);
-    const origPrice = parseFloat(p.original_price_lkr || basePrice);
+    const origPrice = basePrice; // base price is authoritative; DB original_price_lkr may be stale
     const offerPrice = (p.offer_price_lkr !== undefined && p.offer_price_lkr !== null)
       ? parseFloat(p.offer_price_lkr)
       : ((p.offerPriceLKR !== undefined && p.offerPriceLKR !== null) ? parseFloat(p.offerPriceLKR) : null);
@@ -1216,6 +1216,7 @@ export async function saveProduct(productData) {
             category: productData.category,
             silhouette: productData.silhouette || productData.fit,
             base_price_lkr: parseFloat(productData.price || productData.priceLKR || 18500),
+            original_price_lkr: parseFloat(productData.price || productData.priceLKR || 18500),
             is_active: productData.status !== 'Draft',
             fabric_composition: productData.composition || productData.fabric,
             fabric_weight: productData.gsm ? `${productData.gsm} GSM` : productData.weight,

@@ -142,12 +142,13 @@ export const CollectionPage = ({
       )
     );
 
+    // Live base price is the source of truth; original_price_lkr can be stale after admin edits
     const originalPrice = parseFloat(
-      product.originalPriceLKR ||
-      product.original_price_lkr ||
       product.base_price_lkr ||
       product.priceLKR ||
       product.price ||
+      product.originalPriceLKR ||
+      product.original_price_lkr ||
       18500
     );
 

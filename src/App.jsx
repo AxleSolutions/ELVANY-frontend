@@ -335,6 +335,22 @@ export function App() {
     }
   });
 
+  // Cart items store a price snapshot from add-to-bag time. Re-price non-offer items
+  // from the live catalog so admin price edits show up instantly in the bag.
+  const liveCart = useMemo(() => {
+    if (!productsList.length) return cart;
+    return cart.map((item) => {
+      const live = productsList.find(p => String(p.id) === String(item.id));
+      if (!live) return item;
+      const itemPrice = Number(item.priceLKR || item.price);
+      const itemOrig = Number(item.originalPriceLKR || itemPrice);
+      if (itemOrig > itemPrice) return item; // offer price snapshot, keep as is
+      const livePrice = Number(live.priceLKR || live.price);
+      if (!livePrice || livePrice === itemPrice) return item;
+      return { ...item, price: livePrice, priceLKR: livePrice, originalPriceLKR: livePrice };
+    });
+  }, [cart, productsList]);
+
 // Safe cart local storage persistence that handles QuotaExceededError smoothly
 const safeSaveCartToLocalStorage = (cart) => {
   const cleanCart = Array.isArray(cart) ? cart : [];
@@ -1267,7 +1283,7 @@ const safeSaveCartToLocalStorage = (cart) => {
             path="/checkout" 
             element={
               <CheckoutPage 
-                cart={cart}
+                cart={liveCart}
                 onClearCart={() => setCart([])}
                 onConfirmOrder={handleCheckout}
                 loggedInUser={loggedInUser}
@@ -1321,7 +1337,7 @@ const safeSaveCartToLocalStorage = (cart) => {
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
-        cartItems={cart}
+        cartItems={liveCart}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
         onCheckout={handleCheckout}
