@@ -25,6 +25,7 @@ import { PromotionsSection } from './components/PromotionsSection';
 import { PwaInstallPrompt } from './components/PwaInstallPrompt';
 import { OfflineGate } from './components/OfflineGate';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
+import { SeoManager } from './components/SeoManager';
 
 // Code-split heavy routes for maximum performance & lightning-fast initial load
 const AdminApp = React.lazy(() => import('./admin/AdminApp').then(m => ({ default: m.AdminApp })));
@@ -961,6 +962,9 @@ const safeSaveCartToLocalStorage = (cart) => {
 
   return (
     <div className="elvany-app">
+      {/* Dynamic Per-Route SEO Meta, Canonical & Product Schema */}
+      <SeoManager products={productsList} />
+
       {/* 4-Second Luxury Page Transition Loader with End Fade-Out */}
       <LuxuryLoader isVisible={isPageLoading} />
 

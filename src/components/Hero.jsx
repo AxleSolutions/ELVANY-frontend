@@ -133,9 +133,15 @@ export const Hero = ({ onExploreClick }) => {
                   key={slide.id}
                   className={`hero-slide-item ${isCurrent ? 'active' : ''}`}
                 >
-                  <h1 className="hero-title hero-responsive-title">
-                    {slide.title}
-                  </h1>
+                  {idx === 0 ? (
+                    <h1 className="hero-title hero-responsive-title">
+                      {slide.title}
+                    </h1>
+                  ) : (
+                    <h2 className="hero-title hero-responsive-title">
+                      {slide.title}
+                    </h2>
+                  )}
 
                   <p className="hero-description hero-responsive-desc">
                     {slide.description}

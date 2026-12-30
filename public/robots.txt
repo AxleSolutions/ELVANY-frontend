@@ -1,0 +1,15 @@
+# ELVANY (https://elvany.lk) robots.txt
+User-agent: *
+Allow: /
+
+# Block private, checkout, and admin routes from indexing
+Disallow: /admin
+Disallow: /admin/
+Disallow: /elvanyadmin
+Disallow: /elvanyadmin/
+Disallow: /account
+Disallow: /orders
+Disallow: /checkout
+Disallow: /order-review
+
+Sitemap: https://elvany.lk/sitemap.xml
