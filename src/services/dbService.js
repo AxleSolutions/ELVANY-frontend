@@ -169,7 +169,7 @@ export async function getProducts() {
     }
 
     const basePrice = parseFloat(p.base_price_lkr || p.price || 18500);
-    const origPrice = parseFloat(p.original_price_lkr || basePrice);
+    const origPrice = basePrice; // base price is authoritative; DB original_price_lkr may be stale
     const offerPrice = (p.offer_price_lkr !== undefined && p.offer_price_lkr !== null)
       ? parseFloat(p.offer_price_lkr)
       : ((p.offerPriceLKR !== undefined && p.offerPriceLKR !== null) ? parseFloat(p.offerPriceLKR) : null);
@@ -520,8 +520,16 @@ export async function createOrder(orderPayload, paymentSlipFile = null, { throwO
       if (json.success && json.data) {
         return { ...completeOrder, ...json.data };
       }
+    } else if (res.status >= 400 && res.status < 500) {
+      // The server rejected the order (bad price, voucher, quantity...). Do NOT retry via
+      // the direct-database fallback below, or the rejected values would be saved anyway.
+      const rejection = await res.json().catch(() => ({}));
+      const err = new Error(rejection.message || 'The order was rejected. Please refresh your cart and try again.');
+      err.isOrderRejection = true;
+      throw err;
     }
   } catch (apiErr) {
+    if (apiErr?.isOrderRejection) throw apiErr;
     console.warn('Backend API order creation notice:', apiErr);
   }
 
@@ -1216,6 +1224,7 @@ export async function saveProduct(productData) {
             category: productData.category,
             silhouette: productData.silhouette || productData.fit,
             base_price_lkr: parseFloat(productData.price || productData.priceLKR || 18500),
+            original_price_lkr: parseFloat(productData.price || productData.priceLKR || 18500),
             is_active: productData.status !== 'Draft',
             fabric_composition: productData.composition || productData.fabric,
             fabric_weight: productData.gsm ? `${productData.gsm} GSM` : productData.weight,
@@ -2531,7 +2540,7 @@ export async function saveDatabaseCart(email, cart) {
 export async function getPopupAdSettings() {
   const apiUrl = getApiUrl();
 
-  // 1. Try Backend API (which checks Supabase promotions & local JSON)
+  // 1. Try Backend API (reads the popup_ads tables, with a local-file fallback)
   try {
     const res = await fetch(`${apiUrl}/popup-ad`);
     if (res.ok) {
@@ -2544,32 +2553,34 @@ export async function getPopupAdSettings() {
     console.warn('API getPopupAdSettings notice:', apiErr);
   }
 
-  // 2. Direct Supabase Query Fallback
+  // 2. Direct Supabase read fallback (popup_ads allows public read)
   if (isSupabaseConfigured && supabase) {
     try {
-      const { data, error } = await supabase
-        .from('promotions')
-        .select('*')
-        .eq('code', 'POPUP_AD_CAMPAIGN')
-        .maybeSingle();
+      const [adsRes, settingsRes] = await Promise.all([
+        supabase.from('popup_ads').select('*').order('created_at', { ascending: false }),
+        supabase.from('popup_ad_settings').select('*').eq('id', 1).maybeSingle()
+      ]);
 
-      if (!error && data) {
-        const targetUrl = Array.isArray(data.applied_product_ids) && data.applied_product_ids.length > 0
-          ? data.applied_product_ids[0]
-          : '/collection';
+      if (!adsRes.error && adsRes.data) {
+        const popups = adsRes.data.map((row) => ({
+          id: row.id,
+          imageUrl: row.image_url,
+          targetUrl: row.target_url || '/collection',
+          altText: row.alt_text || 'ELVANY Seasonal Advertisement',
+          publicId: row.cloudinary_public_id || null,
+          createdAt: row.created_at
+        }));
+        const active = adsRes.data.find((row) => row.is_active);
 
-        const isEnabled = data.is_active !== false;
-
-        const parsed = {
-          enabled: isEnabled,
-          imageUrl: data.badge_label || '/images/editorial_brutalist.webp',
-          targetUrl: targetUrl || '/collection',
-          altText: data.title || 'ELVANY Seasonal Advertisement',
-          showOncePerSession: true,
-          updatedAt: data.created_at || new Date().toISOString()
+        return {
+          enabled: Boolean(active),
+          imageUrl: active?.image_url || '',
+          targetUrl: active?.target_url || '/collection',
+          altText: active?.alt_text || 'ELVANY Seasonal Advertisement',
+          showOncePerSession: settingsRes.data?.show_once_per_session ?? true,
+          popups,
+          activePopupId: active?.id || null
         };
-
-        return parsed;
       }
     } catch (sbErr) {
       console.warn('Supabase getPopupAdSettings notice:', sbErr);
@@ -2581,76 +2592,36 @@ export async function getPopupAdSettings() {
 }
 
 /**
- * Save popup ad settings to Backend API, Supabase Database, and localStorage
+ * Save popup ad settings through the Backend API, which writes the popup_ads tables.
+ * Throws when the save did not reach the database, so the admin page can show the error.
  */
 export async function savePopupAdSettings(settings) {
   const apiUrl = getApiUrl();
   const cleanSettings = {
     enabled: settings.enabled !== false,
-    imageUrl: settings.imageUrl || '/images/editorial_brutalist.webp',
+    imageUrl: settings.imageUrl || '',
     targetUrl: settings.targetUrl || '/collection',
     altText: settings.altText || 'ELVANY Seasonal Advertisement',
     showOncePerSession: settings.showOncePerSession !== false,
+    // Full popup library; only one entry is live (activePopupId)
+    popups: Array.isArray(settings.popups) ? settings.popups : [],
+    activePopupId: settings.activePopupId ?? null,
     updatedAt: new Date().toISOString()
   };
 
-  // 1. Save to Backend API
-  try {
-    const res = await fetch(`${apiUrl}/popup-ad`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cleanSettings)
-    });
-    if (res.ok) {
-      const body = await res.json();
-      if (body.data) return body.data;
-    }
-  } catch (apiErr) {
-    console.warn('API savePopupAdSettings notice:', apiErr);
+  const res = await fetch(`${apiUrl}/popup-ad`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cleanSettings)
+  });
+
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.success === false) {
+    const detail = Array.isArray(body.warnings) && body.warnings.length ? ` (${body.warnings.join('; ')})` : '';
+    throw new Error((body.message || `Popup save failed with status ${res.status}`) + detail);
   }
 
-  // 2. Direct Supabase Upsert Fallback
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data: existing } = await supabase
-        .from('promotions')
-        .select('id')
-        .eq('code', 'POPUP_AD_CAMPAIGN')
-        .maybeSingle();
-
-      if (existing?.id) {
-        await supabase
-          .from('promotions')
-          .update({
-            title: cleanSettings.altText,
-            badge_label: cleanSettings.imageUrl,
-            discount_type: 'popup_ad',
-            applied_product_ids: [cleanSettings.targetUrl || '/collection'],
-            is_active: cleanSettings.enabled,
-            created_at: new Date().toISOString()
-          })
-          .eq('id', existing.id);
-      } else {
-        await supabase
-          .from('promotions')
-          .insert({
-            code: 'POPUP_AD_CAMPAIGN',
-            title: cleanSettings.altText,
-            badge_label: cleanSettings.imageUrl,
-            discount_type: 'popup_ad',
-            discount_value: 0,
-            min_order_amount_lkr: 0,
-            applied_product_ids: [cleanSettings.targetUrl || '/collection'],
-            is_active: cleanSettings.enabled,
-            starts_at: new Date().toISOString()
-          });
-      }
-    } catch (sbErr) {
-      console.warn('Supabase savePopupAdSettings notice:', sbErr);
-    }
-  }
-
-  return cleanSettings;
+  return body.data || cleanSettings;
 }
 
 
@@ -2697,6 +2668,27 @@ export async function uploadPopupAdImage(file) {
     };
     reader.readAsDataURL(file);
   });
+}
+
+/**
+ * Delete a popup advertisement image from Cloudinary via the backend (the API secret never reaches the browser)
+ * @param {string} publicId - Cloudinary public_id, e.g. elvany/popup_ads/abc123
+ * @returns {Promise<boolean>} true when the backend confirmed deletion
+ */
+export async function deletePopupAdImage(publicId) {
+  if (!publicId) return false;
+  try {
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/uploads/ad-image`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ public_id: publicId })
+    });
+    return res.ok;
+  } catch (apiErr) {
+    console.warn('Delete popup ad image notice:', apiErr);
+    return false;
+  }
 }
 
 /* =========================================================================
@@ -3595,3 +3587,36 @@ export async function redeemVoucher(code, orderId, customerEmail = '') {
 
 
 
+
+
+/**
+ * =========================================================================
+ * STORE CONFIGURATION (delivery fee, free-delivery threshold, ...)
+ * Stored in the backend `store_config` table; the backend also uses these
+ * values when it prices an order.
+ * =========================================================================
+ */
+
+/** Read all store settings from the backend. Throws if the backend is unreachable. */
+export async function fetchStoreConfig() {
+  const res = await fetch(`${getApiUrl()}/settings`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.success === false || !body.data) {
+    throw new Error(body.message || `Could not load store settings (status ${res.status})`);
+  }
+  return body.data;
+}
+
+/** Save (a subset of) the store settings. Throws with the server's message on failure. */
+export async function saveStoreConfig(values) {
+  const res = await fetch(`${getApiUrl()}/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(values)
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.success === false) {
+    throw new Error(body.message || `Settings save failed with status ${res.status}`);
+  }
+  return body.data;
+}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Trash2, ArrowRight, ShieldCheck, Sparkles, Check, ShoppingBag, Plus, Minus, Tag, Gift, Eye, Download, Maximize2, Layers } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { downloadImageFile } from '../lib/bespokeMockupGenerator';
+import { useStoreConfig } from '../lib/storeConfig';
 
 export const CartDrawer = ({
   isOpen,
@@ -64,6 +65,8 @@ export const CartDrawer = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [shouldRender, isClosing]);
 
+  const { freeDeliveryThresholdLKR: freeShippingThreshold, standardDeliveryFeeLKR } = useStoreConfig();
+
   if (!shouldRender) return null;
 
   const handleExploreCapsule = () => {
@@ -86,7 +89,7 @@ export const CartDrawer = ({
 
   const totalItemsCount = cartItems.reduce((sum, item) => sum + (item.qty || 1), 0);
   const subtotal = cartItems.reduce((sum, item) => sum + (getPrice(item) * (item.qty || 1)), 0);
-  
+
   // Calculate total savings from promotional offers
   const totalSavings = cartItems.reduce((sum, item) => {
     const itemPrice = getPrice(item);
@@ -98,7 +101,6 @@ export const CartDrawer = ({
   }, 0);
 
   const originalSubtotal = subtotal + totalSavings;
-  const freeShippingThreshold = 8500;
 
   const handleCheckoutClick = () => {
     handleAnimatedClose(() => {
@@ -114,14 +116,14 @@ export const CartDrawer = ({
   };
 
   return (
-    <div 
-      className={`modal-backdrop cart-drawer-backdrop ${isClosing ? 'closing' : ''}`} 
-      onClick={() => handleAnimatedClose()} 
-      data-lenis-prevent="true" 
+    <div
+      className={`modal-backdrop cart-drawer-backdrop ${isClosing ? 'closing' : ''}`}
+      onClick={() => handleAnimatedClose()}
+      data-lenis-prevent="true"
       style={{ zIndex: 10000 }}
     >
-      <aside 
-        className={`cart-drawer-container ${isClosing ? 'closing' : ''}`} 
+      <aside
+        className={`cart-drawer-container ${isClosing ? 'closing' : ''}`}
         data-lenis-prevent="true"
         onClick={(e) => e.stopPropagation()}
       >
@@ -133,9 +135,9 @@ export const CartDrawer = ({
               {orderConfirmedData ? 'ORDER PASSPORT' : `SHOPPING BAG (${totalItemsCount})`}
             </h3>
           </div>
-          <button 
-            type="button" 
-            className="drawer-close-btn" 
+          <button
+            type="button"
+            className="drawer-close-btn"
             onClick={() => { setOrderConfirmedData(null); handleAnimatedClose(); }}
             title="Close Bag"
           >
@@ -157,7 +159,7 @@ export const CartDrawer = ({
             <h3 className="cart-confirmed-title">
               Order Registered Successfully
             </h3>
-            
+
             <p className="cart-confirmed-order-code">
               Order Passport: <strong>#{orderConfirmedData.orderId}</strong>
             </p>
@@ -211,8 +213,8 @@ export const CartDrawer = ({
                 </span>
               </div>
               <div className="cart-shipping-bar-track">
-                <div 
-                  className="cart-shipping-bar-fill" 
+                <div
+                  className="cart-shipping-bar-fill"
                   style={{ width: `${Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100))}%` }}
                 />
               </div>
@@ -229,7 +231,7 @@ export const CartDrawer = ({
                   <p className="cart-empty-desc">
                     Discover signature crewneck silhouettes and everyday essential t-shirts.
                   </p>
-                  <button 
+                  <button
                     type="button"
                     className="btn-primary-gold"
                     onClick={handleExploreCapsule}
@@ -253,7 +255,7 @@ export const CartDrawer = ({
 
                     const isBespoke = Boolean(item.isBespokeCustom || item.designCode || (item.title || itemName || '').includes('Bespoke') || (item.title || itemName || '').includes('Custom'));
                     const currentAngle = activeAngles[itemKey] || 'front';
-                    
+
                     // Determine image to display based on selected angle
                     let displayImg = item.image || '/images/hero_tshirt.webp';
                     if (isBespoke && item.views) {
@@ -271,13 +273,13 @@ export const CartDrawer = ({
 
                     return (
                       <div key={itemKey} className={`cart-item-card ${isBespoke ? 'is-bespoke-card' : ''}`}>
-                        
+
                         {/* Thumbnail Wrap with Quick View & Angle Badge */}
                         <div className="cart-item-thumb-wrapper">
-                          <img 
-                            src={displayImg} 
-                            alt={`${itemName} - ${currentAngle} view`} 
-                            className="cart-item-thumbnail" 
+                          <img
+                            src={displayImg}
+                            alt={`${itemName} - ${currentAngle} view`}
+                            className="cart-item-thumbnail"
                           />
                           {isBespoke && (
                             <button
@@ -316,7 +318,7 @@ export const CartDrawer = ({
                                 </span>
                               )}
                             </div>
-                            <button 
+                            <button
                               type="button"
                               className="cart-item-remove"
                               onClick={() => onRemoveItem(item.id, itemSize)}
@@ -375,16 +377,16 @@ export const CartDrawer = ({
                             return (
                               <div className="cart-item-footer">
                                 <div className="qty-control">
-                                  <button 
-                                    type="button" 
+                                  <button
+                                    type="button"
                                     onClick={() => onUpdateQty(item.id, itemSize, itemQty - 1)}
                                     title="Decrease quantity"
                                   >
                                     <Minus size={12} />
                                   </button>
                                   <span className="qty-number">{itemQty}</span>
-                                  <button 
-                                    type="button" 
+                                  <button
+                                    type="button"
                                     disabled={isAtMax}
                                     onClick={() => onUpdateQty(item.id, itemSize, itemQty + 1)}
                                     style={{
@@ -408,7 +410,7 @@ export const CartDrawer = ({
                                       Save {formatLKR(itemSavings)}
                                     </span>
                                   )}
-                                  
+
                                   <div className="cart-item-price">
                                     {formatLKR(itemPrice * itemQty)}
                                   </div>
@@ -460,11 +462,11 @@ export const CartDrawer = ({
                 <div className="cart-subtotal-row sub">
                   <span>Island-Wide Delivery</span>
                   <span style={{ color: '#96763a', fontWeight: 600 }}>
-                    {subtotal >= freeShippingThreshold ? 'Complimentary Courier' : `LKR 450 (Free over ${formatLKR(freeShippingThreshold)})`}
+                    {subtotal >= freeShippingThreshold ? 'Complimentary Courier' : `LKR ${standardDeliveryFeeLKR} (Free over ${formatLKR(freeShippingThreshold)})`}
                   </span>
                 </div>
 
-                <button 
+                <button
                   type="button"
                   className="btn-primary-gold cart-checkout-btn"
                   onClick={handleCheckoutClick}
@@ -480,12 +482,12 @@ export const CartDrawer = ({
 
       {/* 4-Sides Blueprint Inspection Modal */}
       {inspectedBespokeItem && (
-        <div 
-          className="modal-backdrop" 
+        <div
+          className="modal-backdrop"
           onClick={() => setInspectedBespokeItem(null)}
           style={{ zIndex: 11000, padding: '1.5rem', overflowY: 'auto' }}
         >
-          <div 
+          <div
             className="fitting-dialog"
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: '860px', width: '100%', margin: 'auto', backgroundColor: '#ffffff', border: '1px solid rgba(197, 160, 89, 0.35)', borderRadius: '4px', padding: '1.8rem', boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)' }}
@@ -504,9 +506,9 @@ export const CartDrawer = ({
                 </div>
               </div>
 
-              <button 
-                type="button" 
-                className="modal-close-icon" 
+              <button
+                type="button"
+                className="modal-close-icon"
                 onClick={() => setInspectedBespokeItem(null)}
                 style={{ position: 'static', color: '#121316' }}
               >
@@ -522,7 +524,7 @@ export const CartDrawer = ({
                 { key: 'left', label: '3. LEFT SLEEVE', img: inspectedBespokeItem.views?.left || inspectedBespokeItem.image },
                 { key: 'right', label: '4. RIGHT SLEEVE', img: inspectedBespokeItem.views?.right || inspectedBespokeItem.image }
               ].map((panel) => (
-                <div 
+                <div
                   key={panel.key}
                   style={{
                     backgroundColor: '#faf8f5',
@@ -533,8 +535,8 @@ export const CartDrawer = ({
                   }}
                 >
                   <div style={{ position: 'relative', width: '100%', aspectRatio: '1/1.1', overflow: 'hidden', borderRadius: '2px', backgroundColor: '#f1ede6', marginBottom: '6px' }}>
-                    <img 
-                      src={panel.img || '/images/hero_tshirt.webp'} 
+                    <img
+                      src={panel.img || '/images/hero_tshirt.webp'}
                       alt={panel.label}
                       style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
                     />

@@ -41,7 +41,8 @@ export async function getPayHereParameters(orderData) {
       customerEmail: orderData.customerEmail,
       customerPhone: orderData.customerPhone,
       deliveryAddress: orderData.deliveryAddress,
-      items: orderData.items || []
+      items: orderData.items || [],
+      voucherCode: orderData.voucherCode || null
     })
   });
 

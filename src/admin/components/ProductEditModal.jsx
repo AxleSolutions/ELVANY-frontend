@@ -478,6 +478,10 @@ export const ProductEditModal = ({ isOpen, onClose, product, onSave, existingPro
       is_active: formData.status !== 'Draft',
       price: parseFloat(formData.price) || 0,
       priceLKR: parseFloat(formData.price) || 0,
+      // Keep derived price fields in sync, otherwise stale values win on Collection/Cart
+      originalPriceLKR: parseFloat(formData.price) || 0,
+      original_price_lkr: parseFloat(formData.price) || 0,
+      base_price_lkr: parseFloat(formData.price) || 0,
       gsm: parseInt(formData.gsm, 10) || 0,
       image: finalImages[0] || '',
       images: finalImages,

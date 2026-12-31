@@ -13,6 +13,7 @@ import { OrdersManager } from './OrdersManager';
 import { ReviewsModeration } from './ReviewsModeration';
 import { CustomersCRM } from './CustomersCRM';
 import { ConciergeSettings } from './ConciergeSettings';
+import { StoreConfigManager } from './StoreConfigManager';
 import { OffersManager } from './OffersManager';
 import { VouchersManager } from './VouchersManager';
 import { PopupAdManager } from './PopupAdManager';
@@ -86,11 +87,13 @@ export const AdminApp = ({
   }, [popupAdSettings]);
 
   const handleSavePopupAd = async (updatedSettings) => {
-    setLocalPopupAd(updatedSettings);
+    // One save only: the parent handler persists it, otherwise save directly. Errors reach the popup page.
     if (onUpdatePopupAdSettings) {
-      onUpdatePopupAdSettings(updatedSettings);
+      await onUpdatePopupAdSettings(updatedSettings);
+    } else {
+      await savePopupAdSettings(updatedSettings);
     }
-    await savePopupAdSettings(updatedSettings);
+    setLocalPopupAd(updatedSettings);
     window.dispatchEvent(new CustomEvent('elvany_popup_ad_updated', { detail: updatedSettings }));
     showToast(`Entrance popup advertisement ${updatedSettings.enabled ? 'activated' : 'deactivated'}!`);
   };
@@ -451,6 +454,7 @@ export const AdminApp = ({
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState(null);
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
+  const [presetOfferProductId, setPresetOfferProductId] = useState(null);
 
   // Toast Notification
   const [toastMessage, setToastMessage] = useState(null);
@@ -461,8 +465,9 @@ export const AdminApp = ({
   };
 
   // Offers Actions (Live Database Persisted)
-  const handleOpenOfferModal = (offer = null) => {
+  const handleOpenOfferModal = (offer = null, presetProductId = null) => {
     setEditingOffer(offer);
+    setPresetOfferProductId(presetProductId);
     setIsOfferModalOpen(true);
   };
 
@@ -536,6 +541,42 @@ export const AdminApp = ({
     setIsProductModalOpen(true);
   };
 
+  // Keeps any offer linked to this garment in step with its latest price/name, and tells the admin
+  const syncOffersWithGarment = async (product) => {
+    const linked = localOffers.filter(o => o.productId && String(o.productId) === String(product.id));
+    if (linked.length === 0) return;
+    const newOriginal = parseFloat(product.originalPriceLKR ?? product.price ?? product.priceLKR);
+    if (!Number.isFinite(newOriginal) || newOriginal <= 0) return;
+    const updatedOffers = [];
+    for (const offer of linked) {
+      const discountValue = Number(offer.discountValue) || 0;
+      const newOfferPrice = offer.discountType === 'percentage'
+        ? Math.round(newOriginal * (1 - discountValue / 100))
+        : Math.max(0, newOriginal - discountValue);
+      const changed = Number(offer.originalPriceLKR) !== newOriginal
+        || Number(offer.offerPriceLKR) !== newOfferPrice
+        || offer.productName !== product.title;
+      if (!changed) continue;
+      try {
+        const persisted = await saveOffer({
+          ...offer,
+          productName: product.title,
+          originalPriceLKR: newOriginal,
+          offerPriceLKR: newOfferPrice
+        });
+        updatedOffers.push({ ...offer, ...persisted, productName: product.title, originalPriceLKR: newOriginal, offerPriceLKR: newOfferPrice });
+      } catch (err) {
+        console.warn('Offer sync error:', err);
+        showToast(`Garment saved, but offer "${offer.title}" could not be updated: ${err?.message || 'unknown error'}`);
+      }
+    }
+    if (updatedOffers.length === 0) return;
+    const next = localOffers.map(o => updatedOffers.find(u => u.id === o.id) || o);
+    setLocalOffers(next);
+    if (onUpdateOffers) onUpdateOffers(next);
+    showToast(`Garment updated. Offer section updated to match: ${updatedOffers.map(o => `"${o.title}"`).join(', ')} (now LKR ${updatedOffers[0].offerPriceLKR.toLocaleString()}).`);
+  };
+
   const handleSaveProduct = async (savedData) => {
     try {
       const persisted = await saveProduct(savedData);
@@ -570,6 +611,7 @@ export const AdminApp = ({
           return next;
         });
         showToast(`Garment "${savedData.title}" updated in database.`);
+        await syncOffersWithGarment(mergedProduct);
       } else {
         setProducts(prev => {
           const next = [mergedProduct, ...prev];
@@ -1056,6 +1098,7 @@ export const AdminApp = ({
               {activeTab === 'offers' && (
                 <OffersManager
                   offers={localOffers}
+                  products={products}
                   onOpenModal={handleOpenOfferModal}
                   onToggleOfferStatus={handleToggleOfferStatus}
                   onTogglePromotionsSection={handleTogglePromotionsSection}
@@ -1105,6 +1148,7 @@ export const AdminApp = ({
                 <OrdersManager
                   orders={orders}
                   products={products}
+                  offers={localOffers}
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onViewOrder={handleViewOrder}
                   onCreateOrder={handleCreateOrder}
@@ -1133,6 +1177,10 @@ export const AdminApp = ({
                 <CustomersCRM
                   customers={customers}
                 />
+              )}
+
+              {activeTab === 'storeConfig' && (
+                <StoreConfigManager onSaved={() => showToast('Store configuration saved.')} />
               )}
 
               {activeTab === 'settings' && (
@@ -1174,6 +1222,7 @@ export const AdminApp = ({
         products={products}
         offers={localOffers}
         orders={orders}
+        presetProductId={presetOfferProductId}
       />
 
       {/* Sign-out Confirmation */}

@@ -33,7 +33,7 @@ const computeRemaining = (allocation, sold, garmentStock) => {
   return garmentStock === null ? left : Math.min(left, garmentStock);
 };
 
-export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], offers = [], orders = [] }) => {
+export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], offers = [], orders = [], presetProductId = null }) => {
   // Sold units are never typed in: they come from orders placed after the offer was created
   const getSoldUnits = (productId, code, currentFormData) => {
     if (!offer) return 0;
@@ -131,7 +131,8 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], 
       }
     } else {
       const taken = takenProductIds(null);
-      const defaultProd = products.find(p => !taken.has(String(p.id))) || null;
+      const defaultProd = (presetProductId && products.find(p => String(p.id) === String(presetProductId)))
+        || products.find(p => !taken.has(String(p.id))) || null;
       const defOrigPrice = defaultProd ? (defaultProd.originalPriceLKR || defaultProd.priceLKR || 0) : 0;
       const defOfferPrice = defaultProd ? Math.max(0, defOrigPrice - 3000) : 0;
       const defSizes = defaultProd?.sizes?.length > 0 ? defaultProd.sizes : ['XS', 'S', 'M', 'L', 'XL', '2XL'];
@@ -159,7 +160,7 @@ export const OfferEditModal = ({ isOpen, onClose, offer, onSave, products = [], 
       });
       setDurationDays('2');
     }
-  }, [offer, isOpen, products]);
+  }, [offer, isOpen, products, presetProductId]);
 
 
   const handleSelectProduct = (selectedProductId) => {

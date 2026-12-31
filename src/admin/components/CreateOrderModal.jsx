@@ -2,12 +2,10 @@ import React, { useState } from 'react';
 import { X, Plus, Trash2, Loader2, Building2, Copy, Check, Download, Smartphone } from 'lucide-react';
 import { ELVANY_BANK_ACCOUNT } from '../../data/bankAccount';
 import { CITIES_LIST } from '../../data/cities';
-import { validateVoucher } from '../../services/dbService';
+import { validateVoucher, isOfferActive } from '../../services/dbService';
+import { useStoreConfig, calculateDeliveryFee } from '../../lib/storeConfig';
 import { calculateKokoAmounts, KOKO_SURCHARGE_PERCENT } from '../../services/kokoService';
 
-// Delivery rules mirror CheckoutPage.jsx (calculateDeliveryFee). Keep them in sync.
-const STANDARD_DELIVERY_FEE_LKR = 450;
-const FREE_DELIVERY_THRESHOLD_LKR = 8500;
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL'];
 const FALLBACK_IMAGE = '/images/hero_tshirt.webp';
 
@@ -92,7 +90,8 @@ const Field = ({ label, required, error, full, children }) => (
   </div>
 );
 
-export const CreateOrderModal = ({ products = [], existingOrderIds = [], onClose, onSubmit }) => {
+export const CreateOrderModal = ({ products = [], offers = [], existingOrderIds = [], onClose, onSubmit }) => {
+  const storeConfig = useStoreConfig();
   const [form, setForm] = useState(EMPTY_FORM);
   const [lines, setLines] = useState([createLine()]);
   const [productSearch, setProductSearch] = useState('');
@@ -136,14 +135,35 @@ export const CreateOrderModal = ({ products = [], existingOrderIds = [], onClose
 
   const findProduct = (productId) => products.find((p) => String(p.id) === String(productId));
 
+  // Same matching rule as the storefront: an active offer linked by product id/slug or name
+  const getPricing = (product) => {
+    const original = getUnitPrice(product);
+    const name = (product.name || product.title || '').trim().toLowerCase();
+    const offer = (offers || []).find((o) => isOfferActive(o) && (
+      (o.productId && (String(o.productId) === String(product.id) || String(o.productId) === String(product.slug))) ||
+      (o.productName && name && o.productName.trim().toLowerCase() === name)
+    ));
+    const offerPrice = offer ? parseFloat(offer.offerPriceLKR) : NaN;
+    const isOfferApplied = Number.isFinite(offerPrice) && offerPrice > 0 && offerPrice < original;
+    return {
+      unitPrice: isOfferApplied ? offerPrice : original,
+      originalPrice: original,
+      isOfferApplied,
+      offerCode: isOfferApplied ? offer.code : undefined
+    };
+  };
+
   // Pricing summary, built from the same fields the checkout uses
   const lineTotals = lines.map((line) => {
     const product = findProduct(line.productId);
-    const unitPrice = product ? getUnitPrice(product) : 0;
+    const pricing = product ? getPricing(product) : null;
+    const unitPrice = pricing ? pricing.unitPrice : 0;
     const qty = Math.max(0, parseInt(line.qty, 10) || 0);
-    return { key: line.key, unitPrice, qty, lineTotal: unitPrice * qty };
+    const offerSavings = pricing?.isOfferApplied ? (pricing.originalPrice - pricing.unitPrice) * qty : 0;
+    return { key: line.key, unitPrice, qty, lineTotal: unitPrice * qty, offerSavings };
   });
   const subtotal = lineTotals.reduce((sum, l) => sum + l.lineTotal, 0);
+  const offerSavingsTotal = lineTotals.reduce((sum, l) => sum + l.offerSavings, 0);
 
   // One bill row per garment that has been chosen
   const billItems = lines
@@ -163,7 +183,7 @@ export const CreateOrderModal = ({ products = [], existingOrderIds = [], onClose
       };
     })
     .filter(Boolean);
-  const deliveryFee = subtotal <= 0 || subtotal >= FREE_DELIVERY_THRESHOLD_LKR ? 0 : STANDARD_DELIVERY_FEE_LKR;
+  const deliveryFee = calculateDeliveryFee(subtotal, storeConfig);
   // Voucher discount, same rules as the checkout: delivery is charged on the pre-discount subtotal
   const voucherDiscount = appliedVoucher
     ? appliedVoucher.discountType === 'percentage'
@@ -290,7 +310,7 @@ export const CreateOrderModal = ({ products = [], existingOrderIds = [], onClose
     const items = lines.map((line) => {
       const product = findProduct(line.productId);
       const color = getColors(product).find((c) => c.name === line.color);
-      const unitPrice = getUnitPrice(product);
+      const { unitPrice, originalPrice, isOfferApplied, offerCode } = getPricing(product);
       const image = product.image || product.images?.[0] || FALLBACK_IMAGE;
       const name = getProductName(product);
       return {
@@ -304,8 +324,9 @@ export const CreateOrderModal = ({ products = [], existingOrderIds = [], onClose
         selectedSize: line.size,
         size: line.size,
         priceLKR: unitPrice,
-        originalPriceLKR: unitPrice,
-        isOfferApplied: false,
+        originalPriceLKR: originalPrice,
+        isOfferApplied,
+        ...(offerCode ? { offerCode } : {}),
         isBespokeCustom: false,
         designCode: '',
         customPlacements: [],
@@ -571,7 +592,21 @@ export const CreateOrderModal = ({ products = [], existingOrderIds = [], onClose
                   {product && (
                     <div className="create-order-line-meta">
                       <span className="admin-sku-tag">SKU {buildItemSku(product, line.color, line.size)}</span>
-                      <span>{formatLKR(getUnitPrice(product))} each</span>
+                      <span>
+                        {getPricing(product).isOfferApplied && (
+                          <s style={{ opacity: 0.55, marginRight: 6 }}>{formatLKR(getPricing(product).originalPrice)}</s>
+                        )}
+                        {formatLKR(getPricing(product).unitPrice)} each
+                        {getPricing(product).isOfferApplied && ' (offer)'}
+                      </span>
+                      {getPricing(product).isOfferApplied && (
+                        <span style={{ color: 'var(--status-success-text)' }}>
+                          Offer saves {formatLKR(getPricing(product).originalPrice - getPricing(product).unitPrice)} each
+                          {' '}({Math.round(((getPricing(product).originalPrice - getPricing(product).unitPrice) / getPricing(product).originalPrice) * 100)}% off)
+                          {(lineTotals.find((l) => l.key === line.key)?.qty || 0) > 1 &&
+                            ` · ${formatLKR(lineTotals.find((l) => l.key === line.key).offerSavings)} total`}
+                        </span>
+                      )}
                       <span>{stock} in stock for {line.size}</span>
                       <span>Line total {formatLKR(lineTotal)}</span>
                     </div>
@@ -843,6 +878,12 @@ export const CreateOrderModal = ({ products = [], existingOrderIds = [], onClose
             <span>Subtotal ({billItems.length} {billItems.length === 1 ? 'item' : 'items'})</span>
             <span>{formatLKR(subtotal)}</span>
           </div>
+          {offerSavingsTotal > 0 && (
+            <div className="create-order-summary-row is-discount">
+              <span>Offer savings (already applied)</span>
+              <span>-{formatLKR(offerSavingsTotal)}</span>
+            </div>
+          )}
           {voucherDiscount > 0 && (
             <div className="create-order-summary-row is-discount">
               <span>Voucher {appliedVoucher.code}</span>

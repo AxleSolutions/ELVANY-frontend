@@ -26,6 +26,7 @@ import {
   Sparkles,
   ExternalLink,
   AlertCircle,
+  Wrench,
   ChevronDown,
   ChevronUp,
   RefreshCw,
@@ -65,15 +66,27 @@ import {
 import { CITIES_LIST } from './AccountPage';
 import { sendOrderConfirmationReceipt } from '../services/emailNotificationService';
 
-// Configurable delivery fee logic (Supports flat standard rates, city-based rates, or free thresholds)
-export const STANDARD_DELIVERY_FEE_LKR = 390;
-export const FREE_DELIVERY_THRESHOLD_LKR = 8500;
+import { useStoreConfig, calculateDeliveryFee } from '../lib/storeConfig';
 
-export const calculateDeliveryFee = (subtotalAmount, selectedCity = '') => {
-  if (!subtotalAmount || subtotalAmount <= 0) return 0;
-  if (subtotalAmount >= FREE_DELIVERY_THRESHOLD_LKR) return 0;
-  return STANDARD_DELIVERY_FEE_LKR;
-};
+/* ============================================================================
+ * TEMPORARY KOKO MAINTENANCE MODE
+ * ----------------------------------------------------------------------------
+ * Koko BNPL is switched off on production because of an API key problem.
+ * While this flag is true:
+ *   - selecting the Koko tab shows a "Under Maintenance" banner instead of the
+ *     Koko instalment panel;
+ *   - the banner's button opens WhatsApp with the customer's order details;
+ *   - the "Place order" button is disabled for Koko and the Koko submit path
+ *     (PATH B further down in handlePlaceOrder) returns early.
+ * To restore Koko: set this to false and delete everything marked
+ * "KOKO MAINTENANCE" below (buildKokoWhatsAppUrl, the banner block and the
+ * disabled checks). The original Koko panel and payment flow are kept intact.
+ * ========================================================================== */
+const KOKO_PAYMENT_DISABLED = true;
+
+// WhatsApp number (ELVANY support) that receives Koko payment requests.
+// KOKO MAINTENANCE: only used by the temporary banner button.
+const KOKO_SUPPORT_NUMBER = '94765293943';
 
 // Koko return orders already being processed (guards against double effect runs)
 const handledKokoReturns = new Set();
@@ -386,7 +399,8 @@ export const CheckoutPage = ({
   const discountedSubtotal = Math.max(0, subtotal - voucherDiscount);
 
   // Dynamic Delivery Fee Calculation
-  const deliveryFee = calculateDeliveryFee(subtotal, city);
+  const storeConfig = useStoreConfig();
+  const deliveryFee = calculateDeliveryFee(subtotal, storeConfig);
   const baseOrderTotal = discountedSubtotal + deliveryFee;
 
   // Handle Voucher Application & Verification with Rate-Limiting Protection
@@ -440,6 +454,47 @@ export const CheckoutPage = ({
   const kokoSurchargeLKR = isKoko ? kokoCalc.surchargeAmount : 0;
   const grandTotal = baseOrderTotal + kokoSurchargeLKR;
   const kokoInstalmentLKR = kokoCalc.instalmentAmount;
+
+  // KOKO MAINTENANCE: builds the WhatsApp link for the banner button.
+  // The message includes the full order: items (SKU, colour, size, qty, line
+  // price), totals, Koko surcharge, instalment amount and customer details.
+  // Remove together with KOKO_PAYMENT_DISABLED once Koko is back.
+  const buildKokoWhatsAppUrl = () => {
+    const sizeOf = (c) => {
+      const raw = c.selectedSize || c.size;
+      return typeof raw === 'string' ? raw.replace(/\s*\([^)]*\)\s*\d*/g, '').trim() : '';
+    };
+    const itemLines = cart.map((c, i) => {
+      const qty = c.qty || 1;
+      const details = [c.sku && `SKU ${c.sku}`, c.color, sizeOf(c) && `Size ${sizeOf(c)}`, `Qty ${qty}`].filter(Boolean).join(', ');
+      return `${i + 1}. ${c.name || c.title || 'Item'} (${details}) - ${formatLKR(getPrice(c) * qty)}`;
+    });
+    const kokoTotal = baseOrderTotal + kokoCalc.surchargeAmount;
+    const fullName = `${firstName} ${lastName}`.trim();
+    const addressLine = [address, apartment, city, postalCode, country].filter(Boolean).join(', ');
+    const lines = [
+      'Hello ELVANY, I would like to pay with Koko for my order.',
+      '',
+      '*ORDER DETAILS*',
+      ...itemLines,
+      '',
+      `Subtotal: ${formatLKR(subtotal)}`,
+      appliedVoucher ? `Voucher (${appliedVoucher.code}): -${formatLKR(voucherDiscount)}` : null,
+      `Delivery: ${formatLKR(deliveryFee)}`,
+      `Koko surcharge (${KOKO_SURCHARGE_PERCENT}%): ${formatLKR(kokoCalc.surchargeAmount)}`,
+      `*Total: ${formatLKR(kokoTotal)}*`,
+      `3 instalments of ${formatLKR(kokoCalc.instalmentAmount)}`,
+      '',
+      '*CUSTOMER DETAILS*',
+      fullName && `Name: ${fullName}`,
+      email && `Email: ${email}`,
+      phone && `Phone: ${phone}`,
+      secondaryPhone && `Secondary phone: ${secondaryPhone}`,
+      addressLine && `Address: ${addressLine}`,
+      deliveryNotes && `Notes: ${deliveryNotes}`,
+    ].filter((l) => l !== null && l !== undefined && l !== false);
+    return `https://wa.me/${KOKO_SUPPORT_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
 
   const handleCopyAmount = () => {
     navigator.clipboard.writeText(grandTotal.toString());
@@ -790,6 +845,9 @@ export const CheckoutPage = ({
       // PATH B: KOKO BUY NOW PAY LATER (3 INSTALMENTS)
       // ========================================================
       if (isKoko) {
+        // KOKO MAINTENANCE: stop the Koko payment path while Koko is disabled.
+        // Remove this check when KOKO_PAYMENT_DISABLED is removed.
+        if (KOKO_PAYMENT_DISABLED) { setIsSubmitting(false); return; }
         try {
           // Persist pending order to local storage (DO NOT clear cart until verified)
           try {
@@ -852,7 +910,7 @@ export const CheckoutPage = ({
       setConfirmedOrder(newOrder);
     } catch (err) {
       console.error('Order placement error:', err);
-      alert('We encountered an issue registering your order. Please retry.');
+      alert(err?.isOrderRejection ? err.message : 'We encountered an issue registering your order. Please retry.');
     } finally {
       if (!isOnlinePayment) {
         setIsSubmitting(false);
@@ -1693,7 +1751,7 @@ export const CheckoutPage = ({
                   <div style={{ padding: '0.9rem 1.15rem', backgroundColor: '#fbf8f2', border: '1px solid #e5dfd5', borderRadius: '3px', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <Truck size={18} color="#8f6f32" style={{ flexShrink: 0 }} />
                     <div style={{ fontSize: '0.78rem', color: '#4a4c54', lineHeight: 1.5 }}>
-                      <strong style={{ color: '#121316' }}>White-Glove Island-Wide Delivery:</strong> {deliveryFee === 0 ? 'Complimentary next business day dispatch with live signature tracking applied.' : `Complimentary island-wide courier on orders over ${formatLKR(FREE_DELIVERY_THRESHOLD_LKR)} (Flat LKR ${STANDARD_DELIVERY_FEE_LKR} otherwise).`}
+                      <strong style={{ color: '#121316' }}>White-Glove Island-Wide Delivery:</strong> {deliveryFee === 0 ? 'Complimentary next business day dispatch with live signature tracking applied.' : `Complimentary island-wide courier on orders over ${formatLKR(storeConfig.freeDeliveryThresholdLKR)} (Flat LKR ${storeConfig.standardDeliveryFeeLKR} otherwise).`}
                     </div>
                   </div>
                 </div>
@@ -1859,8 +1917,39 @@ export const CheckoutPage = ({
                   {/* 0. Credit / Debit Card Payment View (Professional & Clean) */}
 
 
-                  {/* 1. Koko Buy Now Pay Later (3x Instalments) Panel */}
-                  {paymentMethod === 'koko' && (
+                  {/* KOKO MAINTENANCE: banner shown instead of the Koko panel while
+                      KOKO_PAYMENT_DISABLED is true. Delete this block when Koko is restored. */}
+                  {paymentMethod === 'koko' && KOKO_PAYMENT_DISABLED && (
+                    <div role="alert" style={{
+                      backgroundColor: '#fbf6ec',
+                      border: '1px solid rgba(197, 160, 89, 0.45)',
+                      borderRadius: '4px',
+                      padding: '1.4rem',
+                      marginBottom: '1.5rem',
+                      textAlign: 'center'
+                    }}>
+                      <Wrench size={26} color="#8f6f32" style={{ marginBottom: '0.5rem' }} />
+                      <p style={{ fontSize: '0.88rem', color: '#3a3528', lineHeight: 1.6, margin: '0 0 1rem' }}>
+                        <strong style={{ color: '#8f6f32', display: 'block', marginBottom: '4px' }}>
+                          Koko Payment Under Maintenance
+                        </strong>
+                        To continue with Koko payment, please contact us.
+                      </p>
+                      {/* KOKO MAINTENANCE: one click opens WhatsApp with the order details pre-filled */}
+                      <a
+                        href={buildKokoWhatsAppUrl()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-primary-gold"
+                        style={{ display: 'inline-block', padding: '0.7rem 1.6rem', textDecoration: 'none' }}
+                      >
+                        PAY KOKO VIA WHATSAPP
+                      </a>
+                    </div>
+                  )}
+
+                  {/* 1. Koko Buy Now Pay Later (3x Instalments) Panel (live Koko flow, shown only when not disabled) */}
+                  {paymentMethod === 'koko' && !KOKO_PAYMENT_DISABLED && (
                     <div style={{
                       backgroundColor: '#ffffff',
                       border: '1px solid rgba(197, 160, 89, 0.45)',
@@ -2332,12 +2421,14 @@ export const CheckoutPage = ({
                     type="submit"
                     disabled={
                       isSubmitting ||
+                      // KOKO MAINTENANCE: block Koko orders while disabled (remove with the flag)
+                      (isKoko && KOKO_PAYMENT_DISABLED) ||
                       (!isOnlinePayment && !paymentSlipFile)
                     }
                     className="btn-primary-gold checkout-confirm-action-btn"
                     style={{
-                      opacity: (isSubmitting || (!isOnlinePayment && !paymentSlipFile)) ? 0.6 : 1,
-                      cursor: isSubmitting ? 'wait' : (!isOnlinePayment && !paymentSlipFile) ? 'not-allowed' : 'pointer'
+                      opacity: (isSubmitting || (isKoko && KOKO_PAYMENT_DISABLED) || (!isOnlinePayment && !paymentSlipFile)) ? 0.6 : 1,
+                      cursor: isSubmitting ? 'wait' : ((isKoko && KOKO_PAYMENT_DISABLED) || (!isOnlinePayment && !paymentSlipFile)) ? 'not-allowed' : 'pointer'
                     }}
                   >
                     {isSubmitting ? (

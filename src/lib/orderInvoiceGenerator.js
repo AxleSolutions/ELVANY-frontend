@@ -293,7 +293,7 @@ export function generateInvoiceHtml(order, isScreenView = false) {
           &bull; <strong>Damaged Goods:</strong> If return is due to damage or defect only, ELVANY will handle and cover the delivery fees.<br/>
           &bull; <strong>Exchange Delivery Fees:</strong> If you are exchanging an item, both delivery fees (return courier & replacement dispatch) should be handled by you.<br/>
           &bull; <strong>Refund Processing:</strong> Any funds or refunds will be received after the package is safely received and verified by our atelier.<br/>
-          &bull; <strong>How to Initiate:</strong> Contact concierge at <strong>elvanywear@gmail.com</strong> or WhatsApp <strong>+94 71 909 2726</strong> quoting Order Reference <strong>#${order.orderId || 'BILL'}</strong>.
+          &bull; <strong>How to Initiate:</strong> Contact concierge at <strong>elvanywear@gmail.com</strong> or WhatsApp <strong>+94 76 529 3943</strong> quoting Order Reference <strong>#${order.orderId || 'BILL'}</strong>.
         </div>
       </div>
 
@@ -304,7 +304,7 @@ export function generateInvoiceHtml(order, isScreenView = false) {
         </div>
         <div>
           This passport verifies genuine acquisition registered on www.elvany.lk<br/>
-          Concierge Assistance: <strong>elvanywear@gmail.com</strong> | <strong>+94 71 909 2726</strong> &bull; Sri Lanka
+          Concierge Assistance: <strong>elvanywear@gmail.com</strong> | <strong>+94 76 529 3943</strong> &bull; Sri Lanka
         </div>
       </div>
 
