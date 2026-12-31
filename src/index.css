@@ -9075,3 +9075,28 @@ img {
     min-height: 600px;
   }
 }
+
+/* Hero (mobile): images are full portrait posters (2539x3554) with their own
+   copy and CTA baked in. Placed last so earlier hero rules can't override it:
+   show the poster uncropped at its native ratio, with no overlays. */
+@media (max-width: 768px) {
+  .hero-section {
+    aspect-ratio: 2539 / 3554 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    display: block !important;
+    cursor: pointer;
+  }
+
+  .hero-slide-bg-img {
+    object-fit: cover !important;
+    object-position: center center !important;
+  }
+
+  .hero-gradient-overlay,
+  .hero-gradient-vignette,
+  .hero-container {
+    display: none !important;
+  }
+}

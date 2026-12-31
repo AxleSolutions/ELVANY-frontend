@@ -6,19 +6,22 @@ const HERO_SLIDES = [
     id: 'heavyweight',
     title: 'The signature essential T-shirt, engineered to hold its structure',
     description: 'Designed with durable premium fabric and reinforced non-sag collars for sharp everyday wear.',
-    image: '/images/head-2.webp'
+    image: '/images/head-2.webp',
+    mobileImage: '/images/head-2-mobile.webp'
   },
   {
     id: 'sea-island',
     title: 'Smooth comfort meeting contemporary style',
     description: 'Crafted with refined, breathable yarns offering a clean silhouette, comfortable touch, and effortless drape.',
-    image: '/images/head-3.webp'
+    image: '/images/head-3.webp',
+    mobileImage: '/images/head-3-mobile.webp'
   },
   {
     id: 'oversized',
     title: 'A sculpted drop-shoulder cut that never collapses',
     description: 'Precision-calibrated drape and proportioned sleeves designed for clean modern tailoring and effortless layering.',
-    image: '/images/head-4.webp'
+    image: '/images/head-4.webp',
+    mobileImage: '/images/head-4-mobile.webp'
   }
 ];
 
@@ -46,6 +49,10 @@ export const Hero = ({ onExploreClick }) => {
   return (
     <section
       className="hero-section"
+      onClick={() => {
+        // Mobile posters carry their own "Shop Now!" CTA; the text overlay is hidden there
+        if (window.matchMedia('(max-width: 768px)').matches) onExploreClick?.();
+      }}
       style={{
         position: 'relative',
         overflow: 'hidden',
@@ -72,7 +79,9 @@ export const Hero = ({ onExploreClick }) => {
               pointerEvents: 'none'
             }}
           >
-            <img
+            <picture style={{ display: 'block', width: '100%', height: '100%' }}>
+              <source media="(max-width: 768px)" srcSet={slide.mobileImage} />
+              <img
               src={slide.image}
               alt={slide.title}
               fetchPriority={idx === 0 ? 'high' : 'auto'}
@@ -85,7 +94,8 @@ export const Hero = ({ onExploreClick }) => {
                 objectFit: 'cover',
                 objectPosition: 'center 15%'
               }}
-            />
+              />
+            </picture>
           </div>
         );
       })}
