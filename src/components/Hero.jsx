@@ -49,7 +49,6 @@ export const Hero = ({ onExploreClick }) => {
       style={{
         position: 'relative',
         overflow: 'hidden',
-        minHeight: '85vh',
         display: 'flex',
         alignItems: 'center',
         backgroundColor: '#0b0b0c'
