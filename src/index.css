@@ -9066,3 +9066,12 @@ img {
     padding: 1.6rem 1.2rem;
   }
 }
+/* Hero (desktop): size the section to the banner image's own aspect ratio
+   (7506x3554) so object-fit: cover never crops it, regardless of how each
+   browser computes vh (toolbars, zoom, window size). */
+@media (min-width: 769px) {
+  .hero-section {
+    aspect-ratio: 7506 / 3554;
+    min-height: 600px;
+  }
+}
