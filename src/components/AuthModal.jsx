@@ -11,7 +11,7 @@ const getAuthRedirectUrl = () => {
       return window.location.origin;
     }
   }
-  return import.meta.env.VITE_SITE_URL || 'https://elvany.vercel.app';
+  return import.meta.env.VITE_SITE_URL || 'https://elvany.lk';
 };
 
 export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
@@ -416,7 +416,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
     const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
     const timestamp = Date.now();
     const signature = btoa(`${cleanEmail}:${resetCode}:${timestamp}`);
-    const origin = typeof window !== 'undefined' ? (window.location.origin || 'https://elvany.vercel.app') : 'https://elvany.vercel.app';
+    const origin = typeof window !== 'undefined' ? (window.location.origin || 'https://elvany.lk') : 'https://elvany.lk';
     const resetLink = `${origin}/?action=reset_password&email=${encodeURIComponent(cleanEmail)}&code=${resetCode}&sig=${encodeURIComponent(signature)}&ts=${timestamp}`;
 
     // Store pending reset state with 1 hour expiration
@@ -467,7 +467,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
     const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
     const timestamp = Date.now();
     const signature = btoa(`${cleanEmail}:${resetCode}:${timestamp}`);
-    const origin = typeof window !== 'undefined' ? (window.location.origin || 'https://elvany.vercel.app') : 'https://elvany.vercel.app';
+    const origin = typeof window !== 'undefined' ? (window.location.origin || 'https://elvany.lk') : 'https://elvany.lk';
     const resetLink = `${origin}/?action=reset_password&email=${encodeURIComponent(cleanEmail)}&code=${resetCode}&sig=${encodeURIComponent(signature)}&ts=${timestamp}`;
 
     try {

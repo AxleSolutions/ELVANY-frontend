@@ -4,8 +4,8 @@
  * with dark luxury aesthetic, KaTeX/font fallbacks, and bulletproof tables.
  */
 
-const SITE_URL = 'https://elvany.vercel.app';
-const LOGO_URL = 'https://elvany.vercel.app/logo/Main-4.png';
+const SITE_URL = 'https://elvany.lk';
+const LOGO_URL = 'https://elvany.lk/logo/Main-4.png';
 
 /**
  * Base Email Wrapper styling
@@ -164,7 +164,7 @@ export function generatePrivilegeOfferTemplate(options = {}) {
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #121316; border: 1px solid rgba(255,255,255,0.12); border-radius: 2px;">
           <tr>
             <td width="130" style="vertical-align: middle; padding: 0;">
-              <img src="${featuredProduct.image || 'https://elvany.vercel.app/images/hero_tshirt.webp'}" alt="${featuredProduct.name || featuredProduct.title}" width="130" style="display: block; width: 130px; height: 140px; object-fit: cover;" />
+              <img src="${featuredProduct.image || 'https://elvany.lk/images/hero_tshirt.webp'}" alt="${featuredProduct.name || featuredProduct.title}" width="130" style="display: block; width: 130px; height: 140px; object-fit: cover;" />
             </td>
             <td style="padding: 18px 20px; vertical-align: middle;">
               <div style="font-size: 9px; letter-spacing: 0.18em; color: #c5a059; text-transform: uppercase;">
@@ -209,7 +209,7 @@ export function generateCollectionLaunchTemplate(options = {}) {
     headline = 'Introducing The Noble Cotton Editions',
     subheadline = 'NEW ATELIER RELEASE',
     message = 'Engineered from raw, hand-selected combed long-staple cotton, our newly arrived capsule embraces quiet luxury through structural density and relaxed tailored drape. Available in limited batch units for priority acquisition.',
-    heroImageUrl = 'https://elvany.vercel.app/images/hero_tshirt.webp',
+    heroImageUrl = 'https://elvany.lk/images/hero_tshirt.webp',
     ctaText = 'DISCOVER THE CAPSULE',
     ctaUrl = `${SITE_URL}/collection`
   } = options;
@@ -266,7 +266,7 @@ export function generateRestockNotificationTemplate(options = {}) {
     productTitle = 'Haute Atelier T-Shirt',
     variantColor = 'Onyx Black',
     sizeCode = 'M',
-    productImage = 'https://elvany.vercel.app/images/hero_tshirt.webp',
+    productImage = 'https://elvany.lk/images/hero_tshirt.webp',
     ctaText = 'ACQUIRE RESERVED PIECE',
     ctaUrl = `${SITE_URL}/collection`
   } = options;

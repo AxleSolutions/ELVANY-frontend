@@ -97,7 +97,7 @@ export async function sendOrderConfirmationReceipt(order, options = {}) {
 
   // Guests (not logged in) have no account to open, so they get a "Track Your Order" link instead
   const isGuest = options.isGuest ?? order.isGuestOrder === true;
-  const siteUrl = 'https://elvany.vercel.app';
+  const siteUrl = 'https://elvany.lk';
   const orderLinkHref = isGuest ? `${siteUrl}/track-order?orderId=${encodeURIComponent(orderId)}` : `${siteUrl}/account`;
   const orderLinkLabel = isGuest ? 'Track Your Order' : 'View Order in Atelier Account';
   const trackHintText = isGuest ? 'Track your order anytime using your order ID' : 'Track your parcel dispatch anytime from your account';
@@ -167,7 +167,7 @@ export async function sendOrderConfirmationReceipt(order, options = {}) {
           <!-- Header / Brand -->
           <tr>
             <td align="center" style="padding: 36px 20px 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-              <img src="https://elvany.vercel.app/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
+              <img src="https://elvany.lk/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
               <p style="margin: 0; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: #c5a059;">Haute Couture &bull; Atelier</p>
             </td>
           </tr>
@@ -352,7 +352,7 @@ export async function sendWelcomeRegistrationEmail({ email, name }) {
           <!-- Header / Brand -->
           <tr>
             <td align="center" style="padding: 36px 20px 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-              <img src="https://elvany.vercel.app/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
+              <img src="https://elvany.lk/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
               <p style="margin: 0; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: #c5a059;">Haute Couture &bull; Atelier</p>
             </td>
           </tr>
@@ -370,18 +370,11 @@ export async function sendWelcomeRegistrationEmail({ email, name }) {
                 Dear <strong style="color: #ffffff;">${patronName}</strong>, your private account has been successfully created. You now have priority access to seasonal drops, atelier bespoke tailoring, and private client services.
               </p>
 
-              <!-- Privilege Code Card -->
-              <div style="background-color: #1a1a1e; border: 1px dashed rgba(197, 160, 89, 0.4); border-radius: 4px; padding: 20px; margin: 20px auto; max-width: 420px; text-align: center;">
-                <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.2em; color: #c5a059; margin-bottom: 6px;">Your Inaugural Privilege</div>
-                <div style="font-size: 22px; font-weight: 700; letter-spacing: 0.2em; color: #ffffff; margin: 4px 0;">ELVANY-WELCOME</div>
-                <div style="font-size: 12px; color: #71717a; margin-top: 6px;">Enjoy 10% privilege on your inaugural collection order.</div>
-              </div>
-
               <!-- CTA Button -->
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin: 28px auto 10px auto;">
                 <tr>
                   <td style="background-color: #ffffff; border-radius: 2px;">
-                    <a href="https://elvany.vercel.app/collection" target="_blank" style="display: inline-block; padding: 13px 30px; font-size: 11px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: #000000; text-decoration: none;">
+                    <a href="https://elvany.lk/collection" target="_blank" style="display: inline-block; padding: 13px 30px; font-size: 11px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: #000000; text-decoration: none;">
                       Explore The Collection &rarr;
                     </a>
                   </td>
@@ -423,7 +416,7 @@ export async function sendPasswordResetEmail({ email, name, resetCode, resetLink
   }
 
   const patronName = name || email.split('@')[0];
-  const origin = typeof window !== 'undefined' ? (window.location.origin || 'https://elvany.vercel.app') : 'https://elvany.vercel.app';
+  const origin = typeof window !== 'undefined' ? (window.location.origin || 'https://elvany.lk') : 'https://elvany.lk';
   const directLink = resetLink || `${origin}/?action=reset_password&email=${encodeURIComponent(email)}&code=${resetCode}`;
 
   const htmlBody = `
@@ -444,7 +437,7 @@ export async function sendPasswordResetEmail({ email, name, resetCode, resetLink
           <!-- Header / Brand -->
           <tr>
             <td align="center" style="padding: 36px 20px 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-              <img src="https://elvany.vercel.app/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
+              <img src="https://elvany.lk/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
               <p style="margin: 0; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: #c5a059;">Haute Couture &bull; Atelier</p>
             </td>
           </tr>
@@ -549,7 +542,7 @@ export async function sendEmailVerificationOtp({ email, name, otpCode }) {
           <!-- Header / Brand -->
           <tr>
             <td align="center" style="padding: 36px 20px 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-              <img src="https://elvany.vercel.app/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
+              <img src="https://elvany.lk/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
               <p style="margin: 0; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: #c5a059;">Haute Couture &bull; Atelier</p>
             </td>
           </tr>

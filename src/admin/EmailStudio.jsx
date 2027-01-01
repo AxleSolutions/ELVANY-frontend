@@ -34,7 +34,7 @@ const DEFAULT_STARTER_HTML = `<!DOCTYPE html>
           <!-- Header / Brand with Official Logo -->
           <tr>
             <td align="center" style="padding: 36px 20px 24px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-              <img src="https://elvany.vercel.app/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
+              <img src="https://elvany.lk/logo/Main-6.png" alt="ELVANY" width="135" style="display: block; border: 0; max-width: 135px; height: auto; margin: 0 auto 10px auto;" />
               <p style="margin: 0; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; color: #c5a059;">Haute Couture &bull; Atelier</p>
             </td>
           </tr>
@@ -56,7 +56,7 @@ const DEFAULT_STARTER_HTML = `<!DOCTYPE html>
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin: 0 auto 30px auto;">
                 <tr>
                   <td style="background-color: #ffffff; border-radius: 2px;">
-                    <a href="https://elvany.vercel.app/collection" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 12px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: #000000; text-decoration: none;">
+                    <a href="https://elvany.lk/collection" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 12px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: #000000; text-decoration: none;">
                       Explore Collection &rarr;
                     </a>
                   </td>
@@ -732,7 +732,7 @@ export function EmailStudio() {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText('https://elvany.vercel.app/logo/Main-6.png');
+                  navigator.clipboard.writeText('https://elvany.lk/logo/Main-6.png');
                   setLogoCopied('Gold Logo');
                   setTimeout(() => setLogoCopied(false), 2000);
                 }}
@@ -752,7 +752,7 @@ export function EmailStudio() {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText('https://elvany.vercel.app/logo/Main-2.png');
+                  navigator.clipboard.writeText('https://elvany.lk/logo/Main-2.png');
                   setLogoCopied('White Logo');
                   setTimeout(() => setLogoCopied(false), 2000);
                 }}
