@@ -48,6 +48,7 @@ export const AdminSidebar = ({
       label: 'SYSTEM',
       items: [
         { id: 'storeConfig', label: 'Store Configuration', icon: SlidersHorizontal, badge: null },
+        { id: 'admins', label: 'Admin Access', icon: ShieldCheck, badge: null },
         { id: 'settings', label: 'Settings', icon: Settings, badge: null }
       ]
     }

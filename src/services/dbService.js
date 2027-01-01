@@ -3055,32 +3055,9 @@ export async function getVouchers() {
     // Backend offline / static hosting mode
   }
 
-  // 2. Try Google Cloud Serverless Engine (Works 24/7 globally across all devices without servers)
-  let googleVoucherCodes = new Set();
-  const googleUrl = getGoogleAppsScriptUrl();
-  try {
-    if (googleUrl) {
-      const gRes = await fetch(`${googleUrl}?action=get_vouchers`, { signal: AbortSignal.timeout(4500) });
-      if (gRes.ok) {
-        const gJson = await gRes.json();
-        if (gJson.vouchers && Array.isArray(gJson.vouchers)) {
-          gJson.vouchers.forEach(v => {
-            if (v?.code) {
-              const norm = normalizeVoucherCode(v.code);
-              if (norm) {
-                mergedMap.set(norm, v);
-                googleVoucherCodes.add(norm);
-              }
-            }
-          });
-        }
-      }
-    }
-  } catch (gErr) {
-    // Non-blocking Google Cloud check
-  }
+  // (The public Google Apps Script copy of vouchers is no longer read: it exposed every code.)
 
-  // 3. Try Supabase promotions table directly
+  // 2. Supabase promotions table directly (admin session only; RLS blocks everyone else)
   if (isSupabaseConfigured && supabase) {
     try {
       const { data: promoVouchers, error: promoErr } = await supabase
@@ -3204,32 +3181,6 @@ export async function saveVoucher(voucherData) {
     // Non-blocking API save
   }
 
-  // 3. Persist to Google Cloud Serverless Dispatcher (24/7 cross-device cloud persistence)
-  try {
-    const googleUrl = getGoogleAppsScriptUrl();
-    if (googleUrl) {
-      const payloadStr = JSON.stringify({ action: 'save_voucher', voucher: finalVoucher });
-      try {
-        await fetch(googleUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: payloadStr,
-          signal: AbortSignal.timeout(4500)
-        });
-      } catch (corsErr) {
-        // Fallback to mode: 'no-cors' if browser restricts 302 cross-origin redirect
-        await fetch(googleUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: payloadStr
-        });
-      }
-    }
-  } catch (gErr) {
-    console.warn('Google Cloud save_voucher notice:', gErr);
-  }
-
   // 4. Persist directly to Supabase promotions table
   if (isSupabaseConfigured && supabase) {
     try {
@@ -3301,29 +3252,6 @@ export async function deleteVoucher(voucherId, voucherCode) {
       });
     }
   } catch (apiErr) {}
-
-  // 3. Remove from Google Cloud Engine
-  try {
-    const googleUrl = getGoogleAppsScriptUrl();
-    if (googleUrl && cleanCode) {
-      const payloadStr = JSON.stringify({ action: 'delete_voucher', code: cleanCode, id: voucherId });
-      try {
-        await fetch(googleUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: payloadStr,
-          signal: AbortSignal.timeout(4000)
-        });
-      } catch (corsErr) {
-        await fetch(googleUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: payloadStr
-        });
-      }
-    }
-  } catch (gErr) {}
 
   // 4. Remove from Supabase
   if (isSupabaseConfigured && supabase) {
@@ -3414,12 +3342,11 @@ export function resetVoucherRateLimit() {
 }
 
 /**
- * Validate voucher code on checkout
- * Enforces single-use status, minimum order requirement, active expiration,
- * anti-brute force attempt lockout, and recipient email binding.
+ * Validate a voucher code on checkout.
+ * The check runs on the server (POST /vouchers/validate): the browser sends the code and
+ * the order total and gets back valid / not valid. The voucher list is never downloaded.
  */
 export async function validateVoucher(inputCode, orderSubtotal = 0, customerEmail = '', cartItems = null) {
-  // 1. Rate Limit & Cooldown Check
   const rateLimit = getVoucherRateLimitStatus();
   if (rateLimit.isLocked) {
     return {
@@ -3430,124 +3357,47 @@ export async function validateVoucher(inputCode, orderSubtotal = 0, customerEmai
     };
   }
 
-  if (!inputCode || typeof inputCode !== 'string') {
+  if (!inputCode || typeof inputCode !== 'string' || !normalizeVoucherCode(inputCode)) {
     return { valid: false, error: 'Please enter a valid voucher code.' };
   }
 
-  const cleanCode = inputCode.trim().toUpperCase();
-  const normInput = normalizeVoucherCode(inputCode);
-  if (!normInput) {
-    return { valid: false, error: 'Please enter a valid voucher code.' };
-  }
-
-  const allVouchers = await getVouchers();
-  const voucher = allVouchers.find(v => {
-    if (!v?.code) return false;
-    const normStored = normalizeVoucherCode(v.code);
-    return normStored === normInput || v.code.toUpperCase().trim() === cleanCode;
-  });
-
-  if (!voucher) {
-    const attemptResult = recordVoucherFailedAttempt();
-    if (attemptResult.isLocked) {
-      return {
-        valid: false,
-        isRateLimited: true,
-        remainingMinutes: attemptResult.remainingMinutes,
-        error: `Security Lockout Triggered: 5 failed attempts reached. Voucher verification is locked for ${attemptResult.remainingMinutes} minutes.`
-      };
-    }
-    return { 
-      valid: false, 
-      error: `Voucher code "${cleanCode}" was not found or is invalid. (${attemptResult.attemptsRemaining} attempt${attemptResult.attemptsRemaining === 1 ? '' : 's'} remaining before security lock)` 
-    };
-  }
-
-  if (voucher.isActive === false) {
-    recordVoucherFailedAttempt();
-    return { valid: false, error: `Voucher code "${cleanCode}" has been deactivated.` };
-  }
-
-  // 2. Strict Recipient Email Binding Check (Zero-Guess Security)
-  if (voucher.recipientEmail && voucher.recipientEmail.trim()) {
-    const assignedEmail = voucher.recipientEmail.trim().toLowerCase();
-    const providedEmail = (customerEmail || '').trim().toLowerCase();
-
-    if (!providedEmail) {
-      return {
-        valid: false,
-        error: `This voucher is exclusive to a specific client. Please fill in your email address in Step 1 to apply.`
-      };
+  try {
+    const res = await fetch(`${getApiUrl()}/vouchers/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: inputCode.trim(),
+        subtotal: orderSubtotal,
+        email: customerEmail,
+        items: Array.isArray(cartItems)
+          ? cartItems.map((i) => ({ unitPrice: i.unitPrice, originalPrice: i.originalPrice, qty: i.qty }))
+          : []
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const result = await res.json().catch(() => null);
+    if (!result || typeof result.valid !== 'boolean') {
+      return { valid: false, error: 'Unable to validate voucher. Please try again.' };
     }
 
-    if (providedEmail !== assignedEmail) {
-      const attemptResult = recordVoucherFailedAttempt();
-      const maskedEmail = assignedEmail.replace(/^(.{2})(.*)(@.*)$/, '$1***$3');
-      if (attemptResult.isLocked) {
-        return {
-          valid: false,
-          isRateLimited: true,
-          remainingMinutes: attemptResult.remainingMinutes,
-          error: `Security Lockout Triggered: 5 failed attempts reached. Voucher verification is locked for ${attemptResult.remainingMinutes} minutes.`
-        };
-      }
-      return {
-        valid: false,
-        error: `Access Denied: This voucher is exclusively assigned to ${maskedEmail}. Your checkout email does not match. (${attemptResult.attemptsRemaining} attempt${attemptResult.attemptsRemaining === 1 ? '' : 's'} remaining)`
-      };
+    if (result.isRateLimited) {
+      // Mirror the server lockout so the checkout keeps showing the cooldown
+      try {
+        const minutes = Number(result.remainingMinutes) || 15;
+        localStorage.setItem(VOUCHER_RATE_LIMIT_KEY, JSON.stringify({
+          failedCount: VOUCHER_MAX_FAILED_ATTEMPTS,
+          lockoutUntil: Date.now() + minutes * 60 * 1000,
+          lastAttemptAt: Date.now()
+        }));
+      } catch {}
+    } else if (result.valid) {
+      resetVoucherRateLimit();
     }
+
+    return result;
+  } catch {
+    return { valid: false, error: 'Unable to validate voucher. Please try again.' };
   }
-
-  // Check if voucher has expired
-  if (voucher.expiresAt) {
-    const expTime = new Date(voucher.expiresAt).getTime();
-    if (!isNaN(expTime) && Date.now() > expTime) {
-      recordVoucherFailedAttempt();
-      return { valid: false, error: `Voucher "${cleanCode}" expired on ${new Date(voucher.expiresAt).toLocaleDateString()}.` };
-    }
-  }
-
-  // Enforce single-use limitation (or max uses)
-  if (isVoucherRedeemed(voucher)) {
-    recordVoucherFailedAttempt();
-    const usedDetail = voucher.usedByOrderId ? ` on order #${voucher.usedByOrderId}` : '';
-    return { valid: false, error: `Voucher "${cleanCode}" has already been redeemed${usedDetail} (Single-use only).` };
-  }
-
-  // Voucher can't be combined with already-discounted items
-  if (voucher.excludeDiscountedItems && Array.isArray(cartItems)) {
-    const eligible = getVoucherEligibleSubtotal(voucher, cartItems);
-    if (eligible <= 0) {
-      return { valid: false, error: `Voucher "${cleanCode}" can't be used on items that already have a discount. Your cart has no full-price items.` };
-    }
-    orderSubtotal = eligible;
-  }
-
-  // Check minimum order amount threshold
-  if (voucher.minOrderAmount > 0 && orderSubtotal < voucher.minOrderAmount) {
-    return { 
-      valid: false, 
-      error: `Voucher requires a minimum order subtotal of LKR ${voucher.minOrderAmount.toLocaleString()} (current subtotal is LKR ${Math.round(orderSubtotal).toLocaleString()}).` 
-    };
-  }
-
-  // Reset rate limit on genuine valid voucher
-  resetVoucherRateLimit();
-
-  // Calculate discount amount
-  let discountAmount = 0;
-  if (voucher.discountType === 'percentage') {
-    discountAmount = Math.round(orderSubtotal * (voucher.discountValue / 100));
-  } else {
-    discountAmount = Math.min(voucher.discountValue, orderSubtotal);
-  }
-
-  return {
-    valid: true,
-    voucher,
-    discountAmount,
-    code: cleanCode
-  };
 }
 
 /**
@@ -3555,30 +3405,18 @@ export async function validateVoucher(inputCode, orderSubtotal = 0, customerEmai
  * Locks the voucher immediately so it can NEVER be reused.
  */
 export async function redeemVoucher(code, orderId, customerEmail = '') {
-  if (!code) return false;
-  const cleanCode = code.trim().toUpperCase();
-  const normTarget = normalizeVoucherCode(code);
-  const all = await getVouchers();
-  const found = all.find(v => {
-    if (!v?.code) return false;
-    return normalizeVoucherCode(v.code) === normTarget || v.code.toUpperCase().trim() === cleanCode;
-  });
-
-  const updatedVoucher = {
-    ...(found || { code: cleanCode }),
-    isUsed: found?.voucherType === 'reusable' ? false : true,
-    usedCount: ((found?.usedCount || 0) + 1),
-    usedByOrderId: orderId || null,
-    usedByEmail: customerEmail || null,
-    usedAt: new Date().toISOString(),
-    usageLog: [
-      ...(found?.usageLog || []),
-      { orderId: orderId || null, email: customerEmail || null, at: new Date().toISOString() }
-    ].slice(-200)
-  };
-
-  await saveVoucher(updatedVoucher);
-  return true;
+  if (!code || !orderId) return false;
+  try {
+    const res = await fetch(`${getApiUrl()}/vouchers/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: String(code).trim(), orderId, email: customerEmail || '' }),
+      signal: AbortSignal.timeout(8000)
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 

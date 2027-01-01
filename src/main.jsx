@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import './index.css';
 import App from './App.jsx';
+import { installApiAuth } from './lib/apiAuth';
+
+installApiAuth();
 
 // One-time cleanup of legacy browser storage that held mock/test data, cached
 // catalog/offers and plaintext credentials. All of this now comes from the live database.

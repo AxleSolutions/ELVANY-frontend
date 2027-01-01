@@ -1,3 +1,4 @@
+import { fetchIsAdmin } from './lib/adminAuth';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
@@ -818,12 +819,13 @@ const safeSaveCartToLocalStorage = (cart) => {
       mergeUserDatabaseCart(email);
     }
 
-    // Automatic Executive Redirect if logged in with elvanywear@gmail.com
-    if (email && email.toLowerCase().trim() === 'elvanywear@gmail.com') {
-      addToast('Atelier Executive Recognized. Opening Admin Desk.');
-      triggerPageTransition('/elvanyadmin');
-      return;
-    }
+    // Executives are recognised by the database (admin_users), not by an email in the code.
+    fetchIsAdmin().then((isAdmin) => {
+      if (isAdmin) {
+        addToast('Atelier Executive Recognized. Opening Admin Desk.');
+        triggerPageTransition('/elvanyadmin');
+      }
+    });
 
     addToast(`Authenticated as ${name}. Welcome to ELVANY.`);
   };

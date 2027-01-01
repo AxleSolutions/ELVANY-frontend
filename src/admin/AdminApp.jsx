@@ -1,7 +1,6 @@
 import { COURIER } from '../config/siteContent';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useGoogleLogin } from '@react-oauth/google';
 import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, ArrowLeft, Check, Loader2, LogOut } from 'lucide-react';
 
 
@@ -14,6 +13,7 @@ import { ReviewsModeration } from './ReviewsModeration';
 import { CustomersCRM } from './CustomersCRM';
 import { ConciergeSettings } from './ConciergeSettings';
 import { StoreConfigManager } from './StoreConfigManager';
+import { AdminUsersManager } from './AdminUsersManager';
 import { OffersManager } from './OffersManager';
 import { VouchersManager } from './VouchersManager';
 import { PopupAdManager } from './PopupAdManager';
@@ -54,6 +54,7 @@ import {
 
 
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { fetchIsAdmin, signInAdminWithGoogle } from '../lib/adminAuth';
 import './admin.css';
 
 // Executive sessions end after this long without any interaction (best practice for back-office tools).
@@ -101,21 +102,13 @@ export const AdminApp = ({
 
   const navigate = useNavigate();
 
-  // Admin Authentication Verification Check
-  const checkIsAdmin = () => {
-    if (userProfile?.email?.toLowerCase().trim() === 'elvanywear@gmail.com') return true;
-    try {
-      const stored = JSON.parse(localStorage.getItem('elvany_auth_user') || '{}');
-      if (stored.email?.toLowerCase().trim() === 'elvanywear@gmail.com') return true;
-    } catch {}
-    if (loggedInUser && loggedInUser.toLowerCase().includes('elvanywear@gmail.com')) return true;
-    return false;
-  };
-
-  const [isAdminAuthorized, setIsAdminAuthorized] = useState(checkIsAdmin());
+  // Admin access is verified by the database (public.is_admin() via the admin_users table).
+  // Nothing in the browser (localStorage, display name, hardcoded email) can grant access.
+  const [isAdminAuthorized, setIsAdminAuthorized] = useState(false);
+  const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
 
   // Admin Login Form State
-  const [adminEmail, setAdminEmail] = useState('elvanywear@gmail.com');
+  const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [loginError, setLoginError] = useState(() => {
     const reason = sessionStorage.getItem(ADMIN_SIGNOUT_REASON_KEY);
@@ -124,107 +117,92 @@ export const AdminApp = ({
   });
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+  // Re-verify on load and whenever the Supabase session changes (Google redirect, refresh, sign-out).
   useEffect(() => {
-    setIsAdminAuthorized(checkIsAdmin());
-  }, [userProfile, loggedInUser]);
+    let cancelled = false;
 
-  // Google OAuth for Executive Login
-  const triggerAdminGoogleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      setIsLoggingIn(true);
-      setLoginError('');
-      try {
-        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-        });
-        const profile = await res.json();
-        const email = profile.email || '';
-        
-        if (email.toLowerCase().trim() !== 'elvanywear@gmail.com') {
-          setIsLoggingIn(false);
-          setLoginError(`Access denied for ${email}. Only elvanywear@gmail.com is authorized for Atelier Executive Desk.`);
-          return;
-        }
-
-        const adminData = {
-          name: profile.name || 'Atelier Executive',
-          email: 'elvanywear@gmail.com',
-          phone: '',
-          provider: 'Google',
-          role: 'admin'
-        };
-
-        if (onLoginSuccess) {
-          onLoginSuccess(adminData);
-        }
-        setIsAdminAuthorized(true);
-        setIsLoggingIn(false);
-      } catch (err) {
-        setIsLoggingIn(false);
-        setLoginError('Google executive authentication failed. Please try again.');
+    const verify = async (notifyIfDenied) => {
+      const { data: { session } = {} } = (isSupabaseConfigured && supabase)
+        ? await supabase.auth.getSession()
+        : { data: {} };
+      const ok = session ? await fetchIsAdmin() : false;
+      if (cancelled) return;
+      setIsAdminAuthorized(ok);
+      setIsCheckingAdmin(false);
+      if (session && !ok && notifyIfDenied) {
+        setLoginError('Access denied. This account is not authorized for the Atelier Executive Desk.');
+        await supabase.auth.signOut().catch(() => {});
       }
-    },
-    onError: (err) => {
-      console.warn('Google admin login notice:', err);
-      setIsLoggingIn(false);
+    };
+
+    verify(true);
+
+    if (!isSupabaseConfigured || !supabase) return undefined;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setIsAdminAuthorized(false);
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        // Defer: calling Supabase inside this callback can deadlock the auth client.
+        setTimeout(() => verify(true), 0);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      subscription?.unsubscribe();
+    };
+  }, []);
+
+  // Google sign-in through Supabase (creates a real session the database can check).
+  const triggerAdminGoogleLogin = async () => {
+    setLoginError('');
+    if (!isSupabaseConfigured || !supabase) {
+      setLoginError('Authentication service is not configured.');
+      return;
     }
-  });
+    setIsLoggingIn(true);
+    const { error } = await signInAdminWithGoogle();
+    if (error) {
+      setIsLoggingIn(false);
+      setLoginError('Google executive authentication failed. Please try again.');
+    }
+    // On success the browser is redirected to Google and comes back to /elvanyadmin.
+  };
 
   const handleAdminEmailLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
-    setIsLoggingIn(true);
-
-    if (adminEmail.toLowerCase().trim() !== 'elvanywear@gmail.com') {
-      setIsLoggingIn(false);
-      setLoginError('Access restricted. Executive access requires elvanywear@gmail.com.');
-      return;
-    }
 
     if (!adminPassword) {
-      setIsLoggingIn(false);
       setLoginError('Please enter your executive access password.');
       return;
     }
-
-    // Authenticate via Supabase or Local Credential Store
-    let authSuccess = false;
-    let resolvedName = 'Atelier Executive';
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: 'elvanywear@gmail.com',
-          password: adminPassword
-        });
-
-        if (!error && data?.user) {
-          authSuccess = true;
-          resolvedName = data.user.user_metadata?.full_name || 'Atelier Executive';
-        }
-      } catch (err) {
-        console.warn('Supabase admin login notice:', err);
-      }
-    }
-
-    if (!authSuccess) {
-      setIsLoggingIn(false);
-      setLoginError('Invalid executive password. Please verify your credentials.');
+    if (!isSupabaseConfigured || !supabase) {
+      setLoginError('Authentication service is not configured.');
       return;
     }
 
-    const adminProfile = {
-      name: resolvedName,
-      email: 'elvanywear@gmail.com',
-      phone: '',
-      provider: 'email',
-      role: 'admin'
-    };
+    setIsLoggingIn(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email: adminEmail.trim(),
+      password: adminPassword
+    });
 
-    if (onLoginSuccess) {
-      onLoginSuccess(adminProfile);
+    if (error) {
+      setIsLoggingIn(false);
+      setLoginError('Invalid executive credentials. Please verify and try again.');
+      return;
     }
 
+    const ok = await fetchIsAdmin();
+    if (!ok) {
+      await supabase.auth.signOut().catch(() => {});
+      setIsLoggingIn(false);
+      setLoginError('Access denied. This account is not authorized for the Atelier Executive Desk.');
+      return;
+    }
+
+    setAdminPassword('');
     setIsAdminAuthorized(true);
     setIsLoggingIn(false);
   };
@@ -803,6 +781,14 @@ export const AdminApp = ({
   };
 
 
+  if (isCheckingAdmin) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8f6f0' }}>
+        <Loader2 size={28} color="#8f6f32" style={{ animation: 'spin 1s linear infinite' }} />
+      </div>
+    );
+  }
+
   if (!isAdminAuthorized) {
     return (
       <div style={{
@@ -847,7 +833,7 @@ export const AdminApp = ({
               Management Portal
             </h2>
             <p style={{ color: 'var(--text-light-secondary)', fontSize: '0.82rem', marginTop: '0.4rem', lineHeight: 1.45 }}>
-              Restricted to authorized atelier directors (<span style={{ color: 'var(--gold-bright)' }}>elvanywear@gmail.com</span>).
+              Restricted to authorized atelier directors.
             </p>
           </div>
 
@@ -1181,6 +1167,10 @@ export const AdminApp = ({
 
               {activeTab === 'storeConfig' && (
                 <StoreConfigManager onSaved={() => showToast('Store configuration saved.')} />
+              )}
+
+              {activeTab === 'admins' && (
+                <AdminUsersManager onChanged={showToast} />
               )}
 
               {activeTab === 'settings' && (
