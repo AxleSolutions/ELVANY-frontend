@@ -51,7 +51,7 @@ export const Hero = ({ onExploreClick }) => {
       className="hero-section"
       onClick={() => {
         // Mobile posters carry their own "Shop Now!" CTA; the text overlay is hidden there
-        if (window.matchMedia('(max-width: 768px)').matches) onExploreClick?.();
+        if (window.matchMedia('(max-width: 768px), (max-width: 1024px) and (orientation: portrait)').matches) onExploreClick?.();
       }}
       style={{
         position: 'relative',
@@ -80,7 +80,7 @@ export const Hero = ({ onExploreClick }) => {
             }}
           >
             <picture style={{ display: 'block', width: '100%', height: '100%' }}>
-              <source media="(max-width: 768px)" srcSet={slide.mobileImage} />
+              <source media="(max-width: 768px), (max-width: 1024px) and (orientation: portrait)" srcSet={slide.mobileImage} />
               <img
               src={slide.image}
               alt={slide.title}

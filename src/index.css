@@ -9078,8 +9078,9 @@ img {
 
 /* Hero (mobile): images are full portrait posters (2539x3554) with their own
    copy and CTA baked in. Placed last so earlier hero rules can't override it:
-   show the poster uncropped at its native ratio, with no overlays. */
-@media (max-width: 768px) {
+   show the poster uncropped at its native ratio, with no overlays.
+   Also used for portrait tablets (poster ratio ~ tablet screen ratio). */
+@media (max-width: 768px), (max-width: 1024px) and (orientation: portrait) {
   .hero-section {
     aspect-ratio: 2539 / 3554 !important;
     min-height: 0 !important;
@@ -9098,5 +9099,17 @@ img {
   .hero-gradient-vignette,
   .hero-container {
     display: none !important;
+  }
+}
+
+/* Hero (landscape tablet): show the wide banner at its native ratio instead of
+   the desktop 600px min-height, which would crop the right-hand artwork. */
+@media (min-width: 769px) and (max-width: 1024px) and (orientation: landscape) {
+  .hero-section {
+    min-height: 0;
+  }
+
+  .hero-slide-bg-img {
+    object-position: center center !important;
   }
 }
