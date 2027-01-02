@@ -37,13 +37,6 @@
       "description": "Explore 280 GSM heavyweight tees and essentials",
       "url": "/collection",
       "icons": [{ "src": "/logo/pwa-icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Bespoke Lab",
-      "short_name": "Bespoke Lab",
-      "description": "Interactive 3D custom garment laboratory",
-      "url": "/bespoke-lab",
-      "icons": [{ "src": "/logo/pwa-icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

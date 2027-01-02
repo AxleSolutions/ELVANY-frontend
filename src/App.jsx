@@ -59,6 +59,9 @@ import { supabase, isSupabaseConfigured } from './lib/supabaseClient';
 import confetti from 'canvas-confetti';
 
 
+// Temporarily block /custom-lab and /bespoke-lab (redirects to home)
+const CUSTOM_LAB_ENABLED = false;
+
 export function App() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1157,27 +1160,25 @@ const safeSaveCartToLocalStorage = (cart) => {
             element={<TrackOrderPage />}
           />
 
-          {/* Dedicated Atelier Bespoke Custom Lab Route */}
-          <Route 
-            path="/custom-lab" 
-            element={
-              <CustomLabPage
-                onAddToCart={handleAddToCart}
-                onBackToHome={() => navigateToHome()}
-                onNavigateToCollection={navigateToCollection}
-              />
-            } 
-          />
-          <Route 
-            path="/bespoke-lab" 
-            element={
-              <CustomLabPage
-                onAddToCart={handleAddToCart}
-                onBackToHome={() => navigateToHome()}
-                onNavigateToCollection={navigateToCollection}
-              />
-            } 
-          />
+          {/* Custom Lab / Bespoke Lab temporarily blocked: redirect to home.
+              To re-enable, set CUSTOM_LAB_ENABLED to true. */}
+          {['/custom-lab', '/bespoke-lab'].map((labPath) => (
+            <Route
+              key={labPath}
+              path={labPath}
+              element={
+                CUSTOM_LAB_ENABLED ? (
+                  <CustomLabPage
+                    onAddToCart={handleAddToCart}
+                    onBackToHome={() => navigateToHome()}
+                    onNavigateToCollection={navigateToCollection}
+                  />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+          ))}
 
           {/* Collection Route */}
           <Route 
